@@ -1,7 +1,9 @@
 """Tests for termtint._detect and termtint._windows modules."""
 
+import contextlib
 import io
 import sys
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -208,4 +210,58 @@ def test_enable_vt_mode_windows_set_console_mode_failure(monkeypatch):
     monkeypatch.setattr(ctypes, "byref", lambda x: x)
 
     assert enable_vt_mode() is False
+
+
+def test_stdout_redirection_invalidates_auto_cache(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+
+    mock_tty = MagicMock()
+    mock_tty.isatty.return_value = True
+    monkeypatch.setattr(sys, "stdout", mock_tty)
+    reset_color_state()
+
+    with patch("termtint._detect.enable_vt_mode", return_value=True):
+        assert should_color() is True
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert should_color() is False
+
+
+def test_env_precedence_no_color_overrides_force_color(monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("FORCE_COLOR", "3")
+    monkeypatch.setenv("CLICOLOR_FORCE", "1")
+    mock_tty = MagicMock()
+    mock_tty.isatty.return_value = True
+    assert _detect_color_support(mock_tty) is False
+
+    # FORCE_COLOR=0 is not treated as forced-on
+    monkeypatch.delenv("NO_COLOR")
+    monkeypatch.delenv("CLICOLOR_FORCE")
+    monkeypatch.setenv("FORCE_COLOR", "0")
+    non_tty = io.StringIO()
+    assert _detect_color_support(non_tty) is False
+
+
+def test_concurrent_should_color():
+    reset_color_state()
+    errors: list[Exception] = []
+
+    def worker() -> None:
+        try:
+            for _ in range(50):
+                _ = should_color(io.StringIO())
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
 

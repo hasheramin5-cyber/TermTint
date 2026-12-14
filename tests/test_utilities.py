@@ -109,3 +109,27 @@ def test_visible_len_padding_alignment():
     assert visible_len(col1) == visible_len(col2)
     assert strip_ansi(col1) == "Status: [OK        ]"
     assert strip_ansi(col2) == "Status: [FAILED    ]"
+
+
+def test_strip_ansi_osc_bel_and_malformed():
+    """Verify OSC with BEL terminator and safe handling of incomplete sequences."""
+    osc_bel = "\x1b]0;Window Title\x07Prompt>"
+    assert strip_ansi(osc_bel) == "Prompt>"
+
+    # Incomplete CSI sequence at end of string is left intact
+    assert strip_ansi("text\x1b[31") == "text\x1b[31"
+    assert strip_ansi("\x1b[") == "\x1b["
+
+
+def test_visible_len_unicode_and_wide_chars():
+    """Verify visible_len handles wide CJK, combining, and zero-width chars."""
+    assert visible_len("你好") == 4
+    assert visible_len("ＡＢ") == 4
+    assert visible_len("🚀") == 2
+    assert visible_len("e\u0301") == 1
+    assert visible_len("a\u200bb") == 2
+    assert visible_len("a\x00b\nc") == 3
+
+    styled_cjk = colored("你好", "green", style="bold")
+    assert visible_len(styled_cjk) == 4
+    assert strip_ansi(styled_cjk) == "你好"

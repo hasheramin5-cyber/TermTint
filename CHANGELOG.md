@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed & Stabilized
+- **Stream Redirection Cache**: Invalidated cached `sys.stdout` auto-detection results when `sys.stdout` is replaced or redirected (e.g., via `contextlib.redirect_stdout`), and avoided TOCTOU races in `should_color()`.
+- **Unicode Display Width in `visible_len()`**: Added `unicodedata`-based width calculation for wide/fullwidth East Asian characters (width 2) and zero-width combining, format, and control characters (width 0), with an ASCII printable fast path.
+- **Style Normalization & Validation**: Normalized `Style` token casing and deduplicated style tuples in `Style.__init__`; validated `theme` argument type in `Style.from_role()`; rejected non-sequence iterables (sets, dicts, generators) in RGB validation; rejected comma-only empty style strings in `_normalize_styles()`.
+- **Internal Deduplication**: Consolidated foreground/background color and fallback resolution into a shared internal helper across `styled()`, `Style.apply()`, and `Theme.styled()`.
+- **Documentation & Tests**: Added targeted regression tests for Unicode width, ANSI edge cases, `sys.stdout` redirection, environment-variable precedence, `Style` normalization/hashability, and concurrent usage; corrected `DEFAULT_THEME` role examples and print helper signatures in docs.
+
+---
+
 ## [0.5.0] - 2026-11-03
 
 ### Added
@@ -52,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fluent Styling (`styled`)**: Formats text with single or multiple styles as strings, lists, or tuples.
 - **Semantic Theme System**:
   - `Theme` class for role-based terminal styling.
-  - Pre-configured `DEFAULT_THEME` with `"success"`, `"error"`, `"warning"`, `"info"`, `"muted"`, and `"brand"`.
+  - Pre-configured `DEFAULT_THEME` with `"success"`, `"error"`, `"warning"`, `"info"`, and `"muted"`.
   - Global theme state functions: `get_theme()`, `set_theme()`, and `reset_theme()`.
 
 ---

@@ -408,3 +408,23 @@ def test_style_direct_rgb_and_256_no_fallback():
     set_theme(t_multi)
     s_t_multi = Style(theme="shout")
     assert "\033[1;4m" in s_t_multi.apply("Shout")
+
+
+def test_style_normalization_hashability_and_from_role_validation():
+    s_upper = Style(color="RED", style="BOLD")
+    s_lower = Style(color="red", style="bold")
+    assert s_upper == s_lower
+    assert hash(s_upper) == hash(s_lower)
+    assert s_upper.style == ("bold",)
+
+    s_dup = Style(style=["bold", "BOLD", "italic"])
+    assert s_dup.style == ("bold", "italic")
+    assert s_dup.bold().style == ("bold", "italic")
+
+    # Usable as dict key / in sets
+    mapping = {s_lower: "ok"}
+    assert mapping[s_upper] == "ok"
+
+    # Invalid theme type in from_role
+    with pytest.raises(TypeError, match="theme must be a Theme instance"):
+        Style.from_role("success", theme="not_a_theme")

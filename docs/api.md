@@ -22,7 +22,7 @@ Formats text with optional colors, background colors, single or multiple styles,
 - **`bg`** (`str`, optional): Standard background color name (`"black"`, `"red"`, `"green"`, `"yellow"`, `"blue"`, `"magenta"`, `"cyan"`, `"white"`).
 - **`bg_rgb`** (`tuple[int, int, int]`, optional): Sequence of 3 integers `(r, g, b)` between 0 and 255 for 24-bit True Color background.
 - **`bg_color256`** (`int`, optional): Extended 256-color ANSI code between 0 and 255 for background.
-- **`theme`** (`str`, optional): Name of a role in the active theme (e.g., `"success"`, `"error"`, `"warning"`, `"info"`, `"muted"`, `"brand"`).
+- **`theme`** (`str`, optional): Name of a role in the active theme (e.g., `"success"`, `"error"`, `"warning"`, `"info"`, `"muted"`).
 - **`stream`** (`TextIO`, optional): Destination output stream for color capability detection. Defaults to `sys.stdout`.
 - **`fallback`** (`bool`, optional): When `True`, automatically downgrades True Color (RGB) to 256-color or 16-color ANSI, or 256-color to 16-color ANSI, if the destination stream does not support the higher color tier. Applies to both foreground and background colors. Defaults to `False`.
 
@@ -409,18 +409,18 @@ print(color256_to_ansi(196))       # -> "red"
 TermTint provides helper functions that combine formatting and printing in a single call. They inspect the destination `file` stream automatically to avoid adding ANSI escape sequences to non-TTY streams. All functions support optional background colors (`bg`, `bg_rgb`, `bg_color256`) as well as standard Python `print()` keyword arguments (`sep`, `end`, `file`, `flush`).
 
 ### Named Color Print Functions
-- `print_black(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_red(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_green(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_yellow(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_blue(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_magenta(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_cyan(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_white(*values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_black(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_red(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_green(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_yellow(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_blue(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_magenta(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_cyan(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_white(*values, style=None, bg=None, sep=" ", end="\n", file=None, flush=False)`
 
 ### RGB & 256-Color Print Functions
-- `print_rgb(rgb, *values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
-- `print_256(color256, *values, style=None, bg=None, bg_rgb=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_rgb(rgb, *values, style=None, bg=None, bg_rgb=None, sep=" ", end="\n", file=None, flush=False)`
+- `print_256(color256, *values, style=None, bg=None, bg_color256=None, sep=" ", end="\n", file=None, flush=False)`
 
 **Example:**
 ```python
@@ -457,10 +457,10 @@ plain = strip_ansi(formatted)  # "Success"
 ```
 
 ### `visible_len(text)`
-Calculates the visible character width of `text` when rendered in a terminal by stripping ANSI escape sequences before measuring length.
+Calculates the estimated visible terminal column width of `text` by stripping ANSI escape sequences and accounting for wide East Asian characters (width 2) and zero-width combining/format/control characters (width 0) via `unicodedata`. Complex grapheme clusters (such as ZWJ emoji sequences or regional indicator flags) are measured per Unicode code point and depend on terminal rendering.
 
 - **`text`** (`Any`): The string or object to measure.
-- **Returns:** `int` — Number of visible characters.
+- **Returns:** `int` — Estimated visible terminal column width.
 
 **Example:**
 ```python

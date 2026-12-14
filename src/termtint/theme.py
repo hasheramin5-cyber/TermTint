@@ -8,6 +8,7 @@ from termtint.core import (
     COLORS,
     _normalize_styles,
     _render_ansi,
+    _resolve_color_and_bg,
     _validate_bg_color256,
     _validate_bg_rgb,
     _validate_color256,
@@ -246,21 +247,16 @@ class Theme:
         """
         role_def = self.get_role(role)
 
-        color_code: Optional[str] = None
-        if "color" in role_def:
-            color_code = COLORS[role_def["color"]]
-        elif "rgb" in role_def:
-            color_code = _validate_rgb(role_def["rgb"])
-        elif "color256" in role_def:
-            color_code = _validate_color256(role_def["color256"])
-
-        bg_code: Optional[str] = None
-        if "bg" in role_def:
-            bg_code = BG_COLORS[role_def["bg"]]
-        elif "bg_rgb" in role_def:
-            bg_code = _validate_bg_rgb(role_def["bg_rgb"])
-        elif "bg_color256" in role_def:
-            bg_code = _validate_bg_color256(role_def["bg_color256"])
+        color_code, bg_code = _resolve_color_and_bg(
+            color=role_def.get("color"),
+            rgb=role_def.get("rgb"),
+            color256=role_def.get("color256"),
+            bg=role_def.get("bg"),
+            bg_rgb=role_def.get("bg_rgb"),
+            bg_color256=role_def.get("bg_color256"),
+            fallback=False,
+            stream=stream,
+        )
 
         style_codes = (
             _normalize_styles(role_def["style"])
