@@ -262,3 +262,28 @@ def test_styled_list_of_comma_styles_and_theme_list_styles():
         == "\033[1;7;4;2;35mtext\033[0m"
     )
 
+
+def test_styled_edge_cases_and_invalid_inputs():
+    # Empty and multiline strings
+    assert styled("", color="red") == "\033[31m\033[0m"
+    assert styled("line1\nline2", color="green") == "\033[32mline1\nline2\033[0m"
+
+    # Nested and repeated styling
+    inner = styled("world", color="blue")
+    assert styled(f"hello {inner}", color="red") == (
+        "\033[31mhello \033[34mworld\033[0m\033[0m"
+    )
+    assert styled(styled("x", color="red"), style="bold") == (
+        "\033[1m\033[31mx\033[0m\033[0m"
+    )
+
+    # Empty comma-only style string should raise ValueError
+    with pytest.raises(ValueError, match="Invalid style"):
+        styled("text", style=",")
+
+    # Non-sequence iterables (set, dict, generator) rejected for RGB
+    with pytest.raises(TypeError, match="RGB must be a sequence"):
+        styled("text", rgb={10, 20, 30})  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="RGB must be a sequence"):
+        styled("text", rgb=(x for x in (10, 20, 30)))  # type: ignore[arg-type]
+

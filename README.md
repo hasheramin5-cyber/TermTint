@@ -48,7 +48,7 @@ print(styled("Deployed", theme="success"))
 - **Smart Capability Detection**: Query terminal color tier directly (`supports_color()`, `supports_256color()`, `supports_truecolor()`).
 - **Intelligent Color Fallback**: Automatic graceful color degradation (True Color -> 256-color -> ANSI 16-color) for both foreground and background colors when running in limited terminals.
 - **Fluent Styling (`styled`)**: Flexible formatting with single or multiple styles (`["bold", "underline"]`).
-- **Semantic Themes (`Theme`)**: Role-based theming (`"success"`, `"error"`, `"warning"`, `"info"`, `"muted"`, `"brand"`), full `Style` integration, and custom application themes.
+- **Semantic Themes (`Theme`)**: Role-based theming (`"success"`, `"error"`, `"warning"`, `"info"`, `"muted"`), full `Style` integration, and custom application themes.
 - **Named, RGB & 256 Colors**: 8 standard colors, 24-bit True Color (`rgb=(r, g, b)`), and 256-color ANSI (`color256=n`).
 - **8 Text Styles**: `normal`, `bold`, `bright`, `dim`, `italic`, `underline`, `reverse`, and `strikethrough`.
 - **Modern Windows Support**: Native Virtual Terminal support on Windows 10/11.
@@ -300,9 +300,8 @@ from termtint import styled
 print(styled("Task completed successfully", theme="success"))  # green + bold
 print(styled("Database error", theme="error"))                # red + bold
 print(styled("Low disk space", theme="warning"))              # yellow
-print(styled("Syncing data...", theme="info"))                 # cyan + italic
+print(styled("Info", theme="info"))                         # cyan + italic
 print(styled("2026-09-14 12:00:00", theme="muted"))           # dim
-print(styled("Acme CLI", theme="brand"))                      # RGB blue + bold
 ```
 
 ### Custom Themes and Extension
@@ -411,7 +410,10 @@ clean = strip_ansi(badge)  # "  READY  "
 ```
 
 ### `visible_len(text)`
-Calculates the visible terminal column width of a string by stripping ANSI escape sequences before measuring length. Essential for building aligned tables, CLI columns, and terminal borders:
+Calculates the estimated visible terminal column width of a string by stripping ANSI escape sequences and accounting for wide East Asian characters (width 2) and zero-width combining/control characters (width 0) via `unicodedata`. Essential for building aligned tables, CLI columns, and terminal borders:
+
+> [!NOTE]
+> Terminal rendering of complex grapheme clusters (such as ZWJ emoji sequences or regional indicator flags) varies across terminal emulators and fonts; `visible_len()` measures width per Unicode code point.
 
 ```python
 from termtint import styled, visible_len
@@ -542,6 +544,16 @@ TermTint is intentionally small and focused. It is **not** a full terminal UI fr
 - No markdown or syntax highlighting
 
 If you require full TUI widgets or complex terminal graphics, consider tools like `Rich` or `Textual`.
+
+---
+
+## Stability & v1.0.0
+
+TermTint is currently being stabilized and prepared for its first stable release (**v1.0.0**). The focus of this stabilization effort is:
+
+- **API Stability & Backward Compatibility**: Locking down the existing public API (`colored`, `styled`, `Style`, `Theme`, capability detection, print helpers, and ANSI utilities) for long-term predictability.
+- **Reliability & Cross-Platform Compatibility**: Verifying `NO_COLOR` / `FORCE_COLOR` / `CLICOLOR_FORCE` precedence, stream-redirection handling, Windows Virtual Terminal support, and Unicode display-width estimation.
+- **Lightweight, Zero-Dependency Design**: Keeping TermTint strictly standard-library-only with minimal runtime overhead.
 
 ---
 

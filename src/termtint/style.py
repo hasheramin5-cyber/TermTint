@@ -10,13 +10,11 @@ from termtint.core import (
     COLORS,
     _normalize_styles,
     _render_ansi,
+    _resolve_color_and_bg,
     _validate_bg_color256,
     _validate_bg_rgb,
     _validate_color256,
     _validate_rgb,
-    color256_to_ansi,
-    rgb_to_256,
-    rgb_to_ansi,
 )
 
 
@@ -152,23 +150,23 @@ class Style:
 
         if style is not None:
             _normalize_styles(style)
+            raw_items: list[str] = []
             if isinstance(style, str):
                 if "," in style:
-                    self._styles: tuple[str, ...] = tuple(
-                        s.strip() for s in style.split(",") if s.strip()
-                    )
+                    raw_items = [s.strip() for s in style.split(",") if s.strip()]
                 else:
-                    self._styles = (style.strip(),)
+                    raw_items = [style.strip()]
             elif isinstance(style, (list, tuple, set)):
-                items = []
                 for item in style:
                     if "," in item:
-                        items.extend(
+                        raw_items.extend(
                             s.strip() for s in item.split(",") if s.strip()
                         )
                     else:
-                        items.append(item.strip())
-                self._styles = tuple(items)
+                        raw_items.append(item.strip())
+            self._styles: tuple[str, ...] = tuple(
+                dict.fromkeys(item.lower() for item in raw_items)
+            )
         else:
             self._styles = ()
 
@@ -373,10 +371,13 @@ class Style:
         Returns:
             Style: Reusable Style matching the theme role.
         """
-        if theme is None:
-            from termtint.theme import get_theme
+        from termtint.theme import Theme, get_theme
 
+        if theme is None:
             theme = get_theme()
+        elif not isinstance(theme, Theme):
+            tname = type(theme).__name__
+            raise TypeError(f"theme must be a Theme instance, got {tname}.")
         return theme.get_style(role)
 
     def apply(self, text: Any, stream: Optional[TextIO] = None) -> str:
@@ -395,43 +396,18 @@ class Style:
             active_theme = get_theme()
             role_def = active_theme.get_role(self._theme)
 
-            color_code: Optional[str] = None
-            if "color" in role_def:
-                color_code = COLORS[role_def["color"]]
-            elif "rgb" in role_def:
-                role_rgb = role_def["rgb"]
-                if self._fallback and not supports_truecolor(stream):
-                    if supports_256color(stream):
-                        color_code = _validate_color256(rgb_to_256(role_rgb))
-                    else:
-                        color_code = COLORS[rgb_to_ansi(role_rgb)]
-                else:
-                    color_code = _validate_rgb(role_rgb)
-            elif "color256" in role_def:
-                role_256 = role_def["color256"]
-                if self._fallback and not supports_256color(stream):
-                    color_code = COLORS[color256_to_ansi(role_256)]
-                else:
-                    color_code = _validate_color256(role_256)
-
-            bg_code: Optional[str] = None
-            if "bg" in role_def:
-                bg_code = BG_COLORS[role_def["bg"]]
-            elif "bg_rgb" in role_def:
-                role_bg_rgb = role_def["bg_rgb"]
-                if self._fallback and not supports_truecolor(stream):
-                    if supports_256color(stream):
-                        bg_code = _validate_bg_color256(rgb_to_256(role_bg_rgb))
-                    else:
-                        bg_code = BG_COLORS[rgb_to_ansi(role_bg_rgb)]
-                else:
-                    bg_code = _validate_bg_rgb(role_bg_rgb)
-            elif "bg_color256" in role_def:
-                role_bg_256 = role_def["bg_color256"]
-                if self._fallback and not supports_256color(stream):
-                    bg_code = BG_COLORS[color256_to_ansi(role_bg_256)]
-                else:
-                    bg_code = _validate_bg_color256(role_bg_256)
+            color_code, bg_code = _resolve_color_and_bg(
+                color=role_def.get("color"),
+                rgb=role_def.get("rgb"),
+                color256=role_def.get("color256"),
+                bg=role_def.get("bg"),
+                bg_rgb=role_def.get("bg_rgb"),
+                bg_color256=role_def.get("bg_color256"),
+                fallback=self._fallback,
+                stream=stream,
+                truecolor_check=supports_truecolor,
+                color256_check=supports_256color,
+            )
 
             all_styles: list[Any] = []
             if "style" in role_def:
@@ -450,39 +426,18 @@ class Style:
                 stream=stream,
             )
 
-        color_code = None
-        if self._color is not None:
-            color_code = COLORS[self._color]
-        elif self._rgb is not None:
-            if self._fallback and not supports_truecolor(stream):
-                if supports_256color(stream):
-                    color_code = _validate_color256(rgb_to_256(self._rgb))
-                else:
-                    color_code = COLORS[rgb_to_ansi(self._rgb)]
-            else:
-                color_code = _validate_rgb(self._rgb)
-        elif self._color256 is not None:
-            if self._fallback and not supports_256color(stream):
-                color_code = COLORS[color256_to_ansi(self._color256)]
-            else:
-                color_code = _validate_color256(self._color256)
-
-        bg_code = None
-        if self._bg is not None:
-            bg_code = BG_COLORS[self._bg]
-        elif self._bg_rgb is not None:
-            if self._fallback and not supports_truecolor(stream):
-                if supports_256color(stream):
-                    bg_code = _validate_bg_color256(rgb_to_256(self._bg_rgb))
-                else:
-                    bg_code = BG_COLORS[rgb_to_ansi(self._bg_rgb)]
-            else:
-                bg_code = _validate_bg_rgb(self._bg_rgb)
-        elif self._bg_color256 is not None:
-            if self._fallback and not supports_256color(stream):
-                bg_code = BG_COLORS[color256_to_ansi(self._bg_color256)]
-            else:
-                bg_code = _validate_bg_color256(self._bg_color256)
+        color_code, bg_code = _resolve_color_and_bg(
+            color=self._color,
+            rgb=self._rgb,
+            color256=self._color256,
+            bg=self._bg,
+            bg_rgb=self._bg_rgb,
+            bg_color256=self._bg_color256,
+            fallback=self._fallback,
+            stream=stream,
+            truecolor_check=supports_truecolor,
+            color256_check=supports_256color,
+        )
 
         style_codes = _normalize_styles(self._styles) if self._styles else []
         return _render_ansi(

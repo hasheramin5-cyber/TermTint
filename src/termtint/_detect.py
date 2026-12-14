@@ -18,6 +18,7 @@ class ColorState(Enum):
 
 _current_state: ColorState = ColorState.AUTO
 _cached_auto_result: Optional[bool] = None
+_cached_auto_stream: Optional[TextIO] = None
 
 
 def set_color_state(state: ColorState) -> None:
@@ -26,9 +27,10 @@ def set_color_state(state: ColorState) -> None:
     Args:
         state: The ColorState to set (AUTO, ENABLED, or DISABLED).
     """
-    global _current_state, _cached_auto_result
+    global _current_state, _cached_auto_result, _cached_auto_stream
     _current_state = state
     _cached_auto_result = None
+    _cached_auto_stream = None
 
 
 def get_color_state() -> ColorState:
@@ -54,19 +56,21 @@ def should_color(stream: Optional[TextIO] = None) -> bool:
     Returns:
         bool: True if colors should be output, False otherwise.
     """
-    if _current_state == ColorState.ENABLED:
+    state = _current_state
+    if state == ColorState.ENABLED:
         return True
-    if _current_state == ColorState.DISABLED:
+    if state == ColorState.DISABLED:
         return False
 
-    global _cached_auto_result
+    global _cached_auto_result, _cached_auto_stream
     target_stream = stream if stream is not None else sys.stdout
 
     if target_stream is sys.stdout:
-        if _cached_auto_result is not None:
+        if _cached_auto_result is not None and _cached_auto_stream is target_stream:
             return _cached_auto_result
-        res = _detect_color_support(sys.stdout)
+        res = _detect_color_support(target_stream)
         _cached_auto_result = res
+        _cached_auto_stream = target_stream
         return res
 
     return _detect_color_support(target_stream)

@@ -2,6 +2,7 @@
 
 import re
 import sys
+import unicodedata
 from collections.abc import Sequence
 from typing import Any, Optional, TextIO, Union
 
@@ -69,15 +70,70 @@ def strip_ansi(text: Any) -> str:
 
 
 def visible_len(text: Any) -> int:
-    """Calculate the visible character length of text excluding ANSI escape codes.
+    """Calculate the visible terminal display width of text excluding ANSI codes.
+
+    Accounts for wide/fullwidth East Asian characters (width 2) and zero-width
+    combining/format/control characters (width 0) using ``unicodedata``.
+
+    Note:
+        Terminal display width for complex grapheme clusters (such as ZWJ emoji
+        sequences or regional indicator flags) depends on the terminal emulator
+        and font, and is measured per Unicode code point here.
 
     Args:
         text: Any object or string containing ANSI escape codes.
 
     Returns:
-        int: Number of visible printable characters.
+        int: Estimated visible terminal column width.
     """
-    return len(strip_ansi(text))
+    stripped = strip_ansi(text)
+    if stripped.isascii() and stripped.isprintable():
+        return len(stripped)
+
+    width = 0
+    for ch in stripped:
+        code = ord(ch)
+        if code < 32 or 0x7F <= code < 0xA0:
+            continue
+        if unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+            continue
+        if unicodedata.east_asian_width(ch) in ("W", "F"):
+            width += 2
+        else:
+            width += 1
+    return width
+
+
+def _validate_rgb_values(rgb: Any, label: str = "RGB") -> tuple[int, int, int]:
+    """Validate an RGB sequence of 3 integers (0-255) and return (r, g, b)."""
+    if isinstance(rgb, (bool, bytes, bytearray, str)):
+        raise TypeError(
+            f"{label} must be a tuple or list of 3 integers, got {type(rgb).__name__}."
+        )
+    if not isinstance(rgb, Sequence):
+        raise TypeError(
+            f"{label} must be a sequence of 3 integers, got {type(rgb).__name__}."
+        )
+
+    if len(rgb) != 3:
+        raise ValueError(
+            f"{label} must contain exactly 3 components (r, g, b), got {len(rgb)}."
+        )
+
+    r, g, b = rgb[0], rgb[1], rgb[2]
+    for i, c in enumerate((r, g, b)):
+        if isinstance(c, bool) or not isinstance(c, int):
+            tname = type(c).__name__
+            raise TypeError(
+                f"{label} component at index {i} must be an integer, "
+                f"got {tname} ({c!r})."
+            )
+        if not (0 <= c <= 255):
+            raise ValueError(
+                f"{label} component at index {i} must be between 0 and 255, got {c}."
+            )
+
+    return (int(r), int(g), int(b))
 
 
 def _validate_rgb(rgb: Any) -> str:
@@ -93,34 +149,7 @@ def _validate_rgb(rgb: Any) -> str:
         TypeError: If rgb or any component is not an integer or is a boolean.
         ValueError: If rgb does not have 3 items or values are out of 0-255 range.
     """
-    if isinstance(rgb, (bool, bytes, str)):
-        raise TypeError(
-            f"RGB must be a tuple or list of 3 integers, got {type(rgb).__name__}."
-        )
-    try:
-        rgb_list = list(rgb)
-    except TypeError:
-        raise TypeError(
-            f"RGB must be a sequence of 3 integers, got {type(rgb).__name__}."
-        )
-
-    if len(rgb_list) != 3:
-        raise ValueError(
-            f"RGB must contain exactly 3 components (r, g, b), got {len(rgb_list)}."
-        )
-
-    for i, c in enumerate(rgb_list):
-        if isinstance(c, bool) or not isinstance(c, int):
-            tname = type(c).__name__
-            raise TypeError(
-                f"RGB component at index {i} must be an integer, got {tname} ({c!r})."
-            )
-        if not (0 <= c <= 255):
-            raise ValueError(
-                f"RGB component at index {i} must be between 0 and 255, got {c}."
-            )
-
-    r, g, b = rgb_list
+    r, g, b = _validate_rgb_values(rgb, label="RGB")
     return f"38;2;{r};{g};{b}"
 
 
@@ -163,39 +192,7 @@ def _validate_bg_rgb(bg_rgb: Any) -> str:
         TypeError: If bg_rgb or any component is not an integer or is a boolean.
         ValueError: If bg_rgb does not have 3 items or values are out of 0-255 range.
     """
-    if isinstance(bg_rgb, (bool, bytes, str)):
-        raise TypeError(
-            "Background RGB must be a tuple or list of 3 integers, "
-            f"got {type(bg_rgb).__name__}."
-        )
-    try:
-        rgb_list = list(bg_rgb)
-    except TypeError:
-        raise TypeError(
-            "Background RGB must be a sequence of 3 integers, "
-            f"got {type(bg_rgb).__name__}."
-        )
-
-    if len(rgb_list) != 3:
-        raise ValueError(
-            "Background RGB must contain exactly 3 components (r, g, b), "
-            f"got {len(rgb_list)}."
-        )
-
-    for i, c in enumerate(rgb_list):
-        if isinstance(c, bool) or not isinstance(c, int):
-            tname = type(c).__name__
-            raise TypeError(
-                f"Background RGB component at index {i} must be an integer, "
-                f"got {tname} ({c!r})."
-            )
-        if not (0 <= c <= 255):
-            raise ValueError(
-                f"Background RGB component at index {i} must be between 0 and 255, "
-                f"got {c}."
-            )
-
-    r, g, b = rgb_list
+    r, g, b = _validate_rgb_values(bg_rgb, label="Background RGB")
     return f"48;2;{r};{g};{b}"
 
 
@@ -369,6 +366,11 @@ def _normalize_styles(style: Any) -> list[str]:
     if isinstance(style, str):
         if "," in style:
             style_names = [s.strip() for s in style.split(",") if s.strip()]
+            if not style_names:
+                valid_styles = ", ".join(sorted(STYLES.keys()))
+                raise ValueError(
+                    f"Invalid style '{style}'. Supported styles are: {valid_styles}"
+                )
         else:
             style_names = [style.strip()]
     elif isinstance(style, (list, tuple, set)):
@@ -406,6 +408,80 @@ def _normalize_styles(style: Any) -> list[str]:
         codes.remove("0")
 
     return codes
+
+
+def _resolve_color_and_bg(
+    color: Optional[str] = None,
+    rgb: Optional[tuple[int, int, int]] = None,
+    color256: Optional[int] = None,
+    bg: Optional[str] = None,
+    bg_rgb: Optional[tuple[int, int, int]] = None,
+    bg_color256: Optional[int] = None,
+    fallback: bool = False,
+    stream: Optional[TextIO] = None,
+    truecolor_check: Any = None,
+    color256_check: Any = None,
+) -> tuple[Optional[str], Optional[str]]:
+    """Resolve foreground and background ANSI codes with optional fallback."""
+    has_truecolor = supports_truecolor if truecolor_check is None else truecolor_check
+    has_256color = supports_256color if color256_check is None else color256_check
+
+    color_code: Optional[str] = None
+    if color is not None:
+        if isinstance(color, bool) or not isinstance(color, str):
+            tname = type(color).__name__
+            raise TypeError(f"Named color must be a string, got {tname}.")
+        color_lower = color.lower()
+        if color_lower not in COLORS:
+            valid_colors = ", ".join(sorted(COLORS.keys()))
+            raise ValueError(
+                f"Invalid color '{color}'. Supported colors are: {valid_colors}"
+            )
+        color_code = COLORS[color_lower]
+    elif rgb is not None:
+        if fallback and not has_truecolor(stream):
+            if has_256color(stream):
+                color_code = _validate_color256(rgb_to_256(rgb))
+            else:
+                color_code = COLORS[rgb_to_ansi(rgb)]
+        else:
+            color_code = _validate_rgb(rgb)
+    elif color256 is not None:
+        if fallback and not has_256color(stream):
+            color_code = COLORS[color256_to_ansi(color256)]
+        else:
+            color_code = _validate_color256(color256)
+
+    bg_code: Optional[str] = None
+    if bg is not None:
+        if isinstance(bg, bool) or not isinstance(bg, str):
+            tname = type(bg).__name__
+            raise TypeError(
+                f"Named background color must be a string, got {tname}."
+            )
+        bg_lower = bg.lower()
+        if bg_lower not in BG_COLORS:
+            valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
+            raise ValueError(
+                f"Invalid background color '{bg}'. "
+                f"Supported background colors are: {valid_bgs}"
+            )
+        bg_code = BG_COLORS[bg_lower]
+    elif bg_rgb is not None:
+        if fallback and not has_truecolor(stream):
+            if has_256color(stream):
+                bg_code = _validate_bg_color256(rgb_to_256(bg_rgb))
+            else:
+                bg_code = BG_COLORS[rgb_to_ansi(bg_rgb)]
+        else:
+            bg_code = _validate_bg_rgb(bg_rgb)
+    elif bg_color256 is not None:
+        if fallback and not has_256color(stream):
+            bg_code = BG_COLORS[color256_to_ansi(bg_color256)]
+        else:
+            bg_code = _validate_bg_color256(bg_color256)
+
+    return color_code, bg_code
 
 
 def _render_ansi(
@@ -625,43 +701,16 @@ def styled(
         active_theme = get_theme()
         role_def = active_theme.get_role(theme)
 
-        color_code: Optional[str] = None
-        if "color" in role_def:
-            color_code = COLORS[role_def["color"]]
-        elif "rgb" in role_def:
-            role_rgb = role_def["rgb"]
-            if use_fallback and not supports_truecolor(stream):
-                if supports_256color(stream):
-                    color_code = _validate_color256(rgb_to_256(role_rgb))
-                else:
-                    color_code = COLORS[rgb_to_ansi(role_rgb)]
-            else:
-                color_code = _validate_rgb(role_rgb)
-        elif "color256" in role_def:
-            role_256 = role_def["color256"]
-            if use_fallback and not supports_256color(stream):
-                color_code = COLORS[color256_to_ansi(role_256)]
-            else:
-                color_code = _validate_color256(role_256)
-
-        bg_code: Optional[str] = None
-        if "bg" in role_def:
-            bg_code = BG_COLORS[role_def["bg"]]
-        elif "bg_rgb" in role_def:
-            role_bg_rgb = role_def["bg_rgb"]
-            if use_fallback and not supports_truecolor(stream):
-                if supports_256color(stream):
-                    bg_code = _validate_bg_color256(rgb_to_256(role_bg_rgb))
-                else:
-                    bg_code = BG_COLORS[rgb_to_ansi(role_bg_rgb)]
-            else:
-                bg_code = _validate_bg_rgb(role_bg_rgb)
-        elif "bg_color256" in role_def:
-            role_bg_256 = role_def["bg_color256"]
-            if use_fallback and not supports_256color(stream):
-                bg_code = BG_COLORS[color256_to_ansi(role_bg_256)]
-            else:
-                bg_code = _validate_bg_color256(role_bg_256)
+        color_code, bg_code = _resolve_color_and_bg(
+            color=role_def.get("color"),
+            rgb=role_def.get("rgb"),
+            color256=role_def.get("color256"),
+            bg=role_def.get("bg"),
+            bg_rgb=role_def.get("bg_rgb"),
+            bg_color256=role_def.get("bg_color256"),
+            fallback=use_fallback,
+            stream=stream,
+        )
 
         all_styles: list[Any] = []
         if "style" in role_def:
@@ -697,60 +746,16 @@ def styled(
             "Only one of 'bg', 'bg_rgb', or 'bg_color256' may be specified."
         )
 
-    color_code = None
-    if color is not None:
-        if isinstance(color, bool) or not isinstance(color, str):
-            tname = type(color).__name__
-            raise TypeError(f"Named color must be a string, got {tname}.")
-        color_lower = color.lower()
-        if color_lower not in COLORS:
-            valid_colors = ", ".join(sorted(COLORS.keys()))
-            raise ValueError(
-                f"Invalid color '{color}'. Supported colors are: {valid_colors}"
-            )
-        color_code = COLORS[color_lower]
-    elif rgb is not None:
-        if use_fallback and not supports_truecolor(stream):
-            if supports_256color(stream):
-                color_code = _validate_color256(rgb_to_256(rgb))
-            else:
-                color_code = COLORS[rgb_to_ansi(rgb)]
-        else:
-            color_code = _validate_rgb(rgb)
-    elif color256 is not None:
-        if use_fallback and not supports_256color(stream):
-            color_code = COLORS[color256_to_ansi(color256)]
-        else:
-            color_code = _validate_color256(color256)
-
-    bg_code = None
-    if bg is not None:
-        if isinstance(bg, bool) or not isinstance(bg, str):
-            tname = type(bg).__name__
-            raise TypeError(
-                f"Named background color must be a string, got {tname}."
-            )
-        bg_lower = bg.lower()
-        if bg_lower not in BG_COLORS:
-            valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
-            raise ValueError(
-                f"Invalid background color '{bg}'. "
-                f"Supported background colors are: {valid_bgs}"
-            )
-        bg_code = BG_COLORS[bg_lower]
-    elif bg_rgb is not None:
-        if use_fallback and not supports_truecolor(stream):
-            if supports_256color(stream):
-                bg_code = _validate_bg_color256(rgb_to_256(bg_rgb))
-            else:
-                bg_code = BG_COLORS[rgb_to_ansi(bg_rgb)]
-        else:
-            bg_code = _validate_bg_rgb(bg_rgb)
-    elif bg_color256 is not None:
-        if use_fallback and not supports_256color(stream):
-            bg_code = BG_COLORS[color256_to_ansi(bg_color256)]
-        else:
-            bg_code = _validate_bg_color256(bg_color256)
+    color_code, bg_code = _resolve_color_and_bg(
+        color=color,
+        rgb=rgb,
+        color256=color256,
+        bg=bg,
+        bg_rgb=bg_rgb,
+        bg_color256=bg_color256,
+        fallback=use_fallback,
+        stream=stream,
+    )
 
     style_codes = _normalize_styles(style)
     return _render_ansi(
