@@ -157,6 +157,16 @@ See the [full gallery](https://github.com/hasheramin5-cyber/TermTint/blob/main/d
 
 ---
 
+## Contributors
+
+Thanks to everyone who has contributed to TermTint.
+
+<a href="https://github.com/hasheramin5-cyber/TermTint/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=hasheramin5-cyber/TermTint&max=100&columns=12" alt="TermTint contributors" />
+</a>
+
+---
+
 ## Reusable Styles with `Style`
 
 Introduced in **v0.4.0**, the `Style` class represents an immutable styling definition that can be stored, composed, and reused across your entire application.
