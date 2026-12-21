@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-21
+
+### Added
+- **Bright Colors**: `bright_black`–`bright_white` for foreground (ANSI 90–97) and background `bg=` (ANSI 100–107) across `colored()`, `styled()`, `Style`, `Theme`, and `print_*()` helpers.
+- **Hex Colors**: `#rgb` and `#rrggbb` strings in `color=` and `bg=`, routed through the RGB path so `fallback=True` works automatically; invalid hex raises `ValueError`.
+- **Actionable Error Suggestions**: Invalid color, background, and style names now include a `"Did you mean '...'?"` hint via lazy-imported `difflib.get_close_matches`.
+- **Optional Logging Formatter**: `termtint.logging.ColorFormatter` colors log records by level using the active theme roles, respects stream detection, and never mutates `LogRecord`. Not imported by `import termtint`.
+- **Optional CLI**: `python -m termtint` (`--demo`, `--list-json`, `--version`). Not imported by `import termtint`.
+- **AI & Developer Documentation**: Added `llms.txt`, `AGENTS.md`, and usage recipes in `docs/usage.md`.
+
+### Changed
+- **Lighter Core & Architecture**: Lazy-loaded `unicodedata` inside `visible_len()` and kept `termtint._windows` out of non-Windows imports; added `__slots__` to `Style`; consolidated named foreground/background validation into shared helpers.
+- **Performance**: Fast-pathed simple ANSI rendering in `_render_ansi()`, replaced generator sums in `colored()`, moved lookup constants to module level, and applied `functools.lru_cache` to pure color conversion helpers (`_rgb_to_ansi_cached`, `_rgb_to_256_cached`, `_color256_to_ansi_cached`).
+
+### Fixed
+- **Thread-Safe Auto Cache**: Combined `_cached_auto_result` and `_cached_auto_stream` in `_detect.py` into a single atomic tuple.
+- **Documentation Accuracy**: Updated `README.md` (`v1.0.0` stability status, `CLICOLOR_FORCE` and `FORCE_COLOR` values), removed nonexistent `"brand"` role from `DEFAULT_THEME` listings in `docs/api.md` and `docs/usage.md`, and corrected Windows 10 build number (`14393`) in `docs/api.md`.
+
+---
+
 ## [1.0.0] - 2026-12-14
 
 ### Fixed & Stabilized
