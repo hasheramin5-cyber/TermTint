@@ -377,3 +377,58 @@ for label, val in rows:
     print(f"{label:<10} | {val}{' ' * pad} |")
 ```
 
+---
+
+## Recipes
+
+### CLI Error Output
+```python
+import sys
+from termtint import styled
+
+print(styled("error:", theme="error", stream=sys.stderr), "file not found", file=sys.stderr)
+```
+
+### Status Badges
+```python
+from termtint import Style
+
+ok = Style("white", bg="green", style="bold")
+warn = Style("black", bg="bright_yellow", style="bold")
+print(ok(" PASS "), warn(" WARN "))
+```
+
+### Aligned Columns with `visible_len()`
+```python
+from termtint import styled, visible_len
+
+item = styled("DONE", color="bright_green", style="bold")
+print(item + " " * (12 - visible_len(item)) + "| build")
+```
+
+### Logging Setup
+```python
+import logging
+from termtint.logging import ColorFormatter
+
+handler = logging.StreamHandler()
+handler.setFormatter(ColorFormatter("%(levelname)s: %(message)s", stream=handler.stream))
+logging.getLogger().addHandler(handler)
+```
+
+### `NO_COLOR` and `--color` Flag Handling
+```python
+import argparse
+from termtint import disable_color, enable_color, reset_color_state
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--color", choices=["auto", "always", "never"], default="auto")
+args = parser.parse_args()
+if args.color == "always":
+    enable_color()
+elif args.color == "never":
+    disable_color()
+else:
+    reset_color_state()
+```
+

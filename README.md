@@ -612,6 +612,8 @@ Full documentation is available in the [`docs/`](docs/) directory:
 - [Migrating from Colorama](docs/colorama_migration.md)
 - [Development Guide](docs/development.md)
 - [Publishing Guide](docs/publishing.md)
+- [AI Reference (`llms.txt`)](llms.txt)
+- [Agent Guidelines (`AGENTS.md`)](AGENTS.md)
 
 ---
 
