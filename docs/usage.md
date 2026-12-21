@@ -80,7 +80,6 @@ print(styled("Critical disk error", theme="error"))     # Red + Bold
 print(styled("Connection sluggish", theme="warning"))   # Yellow
 print(styled("Checking status...", theme="info"))       # Cyan + Italic
 print(styled("Timestamp: 12:00:00", theme="muted"))     # Dim
-print(styled("Acme CLI v1.0", theme="brand"))           # RGB Blue + Bold
 ```
 
 ### 2. Custom Themes and Style Integration

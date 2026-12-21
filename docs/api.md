@@ -272,7 +272,6 @@ The built-in default theme containing standard semantic roles:
 - `"warning"`: yellow
 - `"info"`: cyan + italic
 - `"muted"`: dim
-- `"brand"`: rgb=(0, 122, 255) + bold
 
 #### `get_theme()`
 Returns the current active global `Theme`.
@@ -364,7 +363,7 @@ Determines if 256-color ANSI palette is supported for the given stream.
 
 ### `supports_truecolor(stream=None)`
 Determines if 24-bit True Color (RGB) is supported for the given stream.
-- Checks TTY status, `FORCE_COLOR >= 3`, `COLORTERM` (`truecolor`, `24bit`), known True Color terminals, and Windows 10 build >= 14931.
+- Checks TTY status, `FORCE_COLOR` (`3`), `COLORTERM` (`truecolor`, `24bit`), known True Color terminals, and Windows 10 build >= 14393.
 - **`stream`** (`TextIO`, optional): Destination stream to check. Defaults to `sys.stdout`.
 - **Returns:** `bool` — `True` if 24-bit True Color is supported; `False` otherwise.
 

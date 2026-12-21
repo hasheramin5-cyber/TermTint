@@ -513,8 +513,8 @@ reset_color_state()
 TermTint automatically detects terminal capabilities using a multi-step check:
 
 1. **Explicit Toggle**: Respects programmatic `enable_color()` or `disable_color()`.
-2. **`NO_COLOR` Variable**: TermTint respects `NO_COLOR` in automatic mode ([no-color.org](https://no-color.org)).
-3. **`FORCE_COLOR` Variable**: If `FORCE_COLOR=1`, colors are forced on in automatic mode.
+2. **`NO_COLOR` Variable**: TermTint respects `NO_COLOR` in automatic mode ([no-color.org](https://no-color.org)); any non-empty value disables color.
+3. **`FORCE_COLOR` / `CLICOLOR_FORCE` Variables**: In automatic mode (unless `NO_COLOR` is set), `FORCE_COLOR` values `1`, `2`, `3`, `true`, or `TRUE` force color on (`2`/`3` also signal 256-color; `3` signals True Color). `CLICOLOR_FORCE` values `1`, `true`, or `TRUE` also force color on.
 4. **Destination Stream & TTY Check**: If output is redirected (e.g. `python script.py > output.txt`) or a file-like stream is supplied (`file=f`), ANSI escape sequences are avoided automatically.
 5. **Dumb Terminal Check**: If `TERM=dumb`, colors are disabled.
 
@@ -559,11 +559,11 @@ If you require full TUI widgets or complex terminal graphics, consider tools lik
 
 ## Stability & v1.0.0
 
-TermTint is currently being stabilized and prepared for its first stable release (**v1.0.0**). The focus of this stabilization effort is:
+TermTint **v1.0.0** is released and stable. Key guarantees include:
 
-- **API Stability & Backward Compatibility**: Locking down the existing public API (`colored`, `styled`, `Style`, `Theme`, capability detection, print helpers, and ANSI utilities) for long-term predictability.
-- **Reliability & Cross-Platform Compatibility**: Verifying `NO_COLOR` / `FORCE_COLOR` / `CLICOLOR_FORCE` precedence, stream-redirection handling, Windows Virtual Terminal support, and Unicode display-width estimation.
-- **Lightweight, Zero-Dependency Design**: Keeping TermTint strictly standard-library-only with minimal runtime overhead.
+- **API Stability & Backward Compatibility**: The public API (`colored`, `styled`, `Style`, `Theme`, capability detection, print helpers, and ANSI utilities) follows Semantic Versioning.
+- **Reliability & Cross-Platform Compatibility**: `NO_COLOR` / `FORCE_COLOR` / `CLICOLOR_FORCE` precedence, stream-redirection handling, Windows Virtual Terminal support, and Unicode display-width estimation are covered by regression tests.
+- **Lightweight, Zero-Dependency Design**: Strictly standard-library-only with minimal runtime overhead.
 
 ---
 
