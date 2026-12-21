@@ -358,7 +358,16 @@ TermTint supports 8 standard terminal foreground colors:
 | `cyan` | Cyan | `colored("text", "cyan")` |
 | `white` | White | `colored("text", "white")` |
 
-Invalid color names raise a `ValueError` with a helpful error message.
+Invalid color names raise a `ValueError` with a `"Did you mean '...'?"` suggestion and the list of valid options.
+
+Bright variants (`bright_black`, `bright_red`, `bright_green`, `bright_yellow`, `bright_blue`, `bright_magenta`, `bright_cyan`, `bright_white`) are also supported for both foreground (ANSI 90–97) and background `bg=` (ANSI 100–107).
+
+Hex strings (`"#rgb"` and `"#rrggbb"`) are accepted in `color=` and `bg=` and routed through the RGB path so `fallback=True` works automatically:
+
+```python
+print(colored("Bright cyan", "bright_cyan"))
+print(styled("Hex accent", color="#ff8800", bg="#112233", fallback=True))
+```
 
 ### 2. RGB / True Color (24-bit)
 

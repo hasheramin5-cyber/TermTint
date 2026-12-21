@@ -25,6 +25,14 @@ COLORS: dict[str, str] = {
     "magenta": "35",
     "cyan": "36",
     "white": "37",
+    "bright_black": "90",
+    "bright_red": "91",
+    "bright_green": "92",
+    "bright_yellow": "93",
+    "bright_blue": "94",
+    "bright_magenta": "95",
+    "bright_cyan": "96",
+    "bright_white": "97",
 }
 
 BG_COLORS: dict[str, str] = {
@@ -36,6 +44,14 @@ BG_COLORS: dict[str, str] = {
     "magenta": "45",
     "cyan": "46",
     "white": "47",
+    "bright_black": "100",
+    "bright_red": "101",
+    "bright_green": "102",
+    "bright_yellow": "103",
+    "bright_blue": "104",
+    "bright_magenta": "105",
+    "bright_cyan": "106",
+    "bright_white": "107",
 }
 
 STYLES: dict[str, str] = {
@@ -54,6 +70,36 @@ RESET_CODE: str = "\033[0m"
 ANSI_ESCAPE_RE: re.Pattern[str] = re.compile(
     r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\].*?(?:\x1b\\|\x07)|[@-Z\\-_])"
 )
+
+HEX_COLOR_RE: re.Pattern[str] = re.compile(
+    r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+)
+
+
+def _suggest_hint(value: str, candidates: Any) -> str:
+    """Return a 'Did you mean ...?' suffix using difflib lazily."""
+    import difflib
+
+    matches = difflib.get_close_matches(value, candidates, n=1, cutoff=0.6)
+    if matches:
+        return f" Did you mean '{matches[0]}'?"
+    return ""
+
+
+def _parse_hex_color(value: str, label: str = "hex color") -> tuple[int, int, int]:
+    """Parse a '#rgb' or '#rrggbb' hex color string into an (r, g, b) tuple."""
+    if not HEX_COLOR_RE.match(value):
+        raise ValueError(
+            f"Invalid {label} '{value}'. Expected '#rgb' or '#rrggbb' format."
+        )
+    digits = value[1:]
+    if len(digits) == 3:
+        digits = "".join(ch * 2 for ch in digits)
+    return (
+        int(digits[0:2], 16),
+        int(digits[2:4], 16),
+        int(digits[4:6], 16),
+    )
 
 
 def strip_ansi(text: Any) -> str:
@@ -115,8 +161,10 @@ def _validate_color_name(
     color_lower = color.lower()
     if color_lower not in COLORS:
         valid_colors = ", ".join(sorted(COLORS.keys()))
+        hint = _suggest_hint(color_lower, COLORS.keys())
         raise ValueError(
-            f"Invalid color '{color}'{context}. Supported colors are: {valid_colors}"
+            f"Invalid color '{color}'{context}.{hint} "
+            f"Supported colors are: {valid_colors}"
         )
     return color_lower
 
@@ -131,8 +179,9 @@ def _validate_bg_name(
     bg_lower = bg.lower()
     if bg_lower not in BG_COLORS:
         valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
+        hint = _suggest_hint(bg_lower, BG_COLORS.keys())
         raise ValueError(
-            f"Invalid background color '{bg}'{context}. "
+            f"Invalid background color '{bg}'{context}.{hint} "
             f"Supported background colors are: {valid_bgs}"
         )
     return bg_lower
@@ -431,8 +480,9 @@ def _normalize_styles(style: Any) -> list[str]:
     for name in style_names:
         name_lower = name.lower()
         if name_lower not in STYLES:
+            hint = _suggest_hint(name_lower, STYLES.keys())
             raise ValueError(
-                f"Invalid style '{name}'. Supported styles are: {valid_styles}"
+                f"Invalid style '{name}'.{hint} Supported styles are: {valid_styles}"
             )
         code = STYLES[name_lower]
         if code not in codes:
@@ -462,8 +512,12 @@ def _resolve_color_and_bg(
 
     color_code: Optional[str] = None
     if color is not None:
-        color_code = COLORS[_validate_color_name(color)]
-    elif rgb is not None:
+        if isinstance(color, str) and color.startswith("#"):
+            rgb = _parse_hex_color(color, label="hex color")
+            color = None
+        else:
+            color_code = COLORS[_validate_color_name(color)]
+    if rgb is not None:
         if fallback and not has_truecolor(stream):
             if has_256color(stream):
                 color_code = _validate_color256(rgb_to_256(rgb))
@@ -479,8 +533,12 @@ def _resolve_color_and_bg(
 
     bg_code: Optional[str] = None
     if bg is not None:
-        bg_code = BG_COLORS[_validate_bg_name(bg)]
-    elif bg_rgb is not None:
+        if isinstance(bg, str) and bg.startswith("#"):
+            bg_rgb = _parse_hex_color(bg, label="background hex color")
+            bg = None
+        else:
+            bg_code = BG_COLORS[_validate_bg_name(bg)]
+    if bg_rgb is not None:
         if fallback and not has_truecolor(stream):
             if has_256color(stream):
                 bg_code = _validate_bg_color256(rgb_to_256(bg_rgb))
@@ -593,7 +651,10 @@ def colored(
 
     color_code = None
     if color is not None:
-        color_code = COLORS[_validate_color_name(color)]
+        if isinstance(color, str) and color.startswith("#"):
+            color_code = _validate_rgb(_parse_hex_color(color, label="hex color"))
+        else:
+            color_code = COLORS[_validate_color_name(color)]
     elif rgb is not None:
         color_code = _validate_rgb(rgb)
     elif color256 is not None:
@@ -601,7 +662,12 @@ def colored(
 
     bg_code = None
     if bg is not None:
-        bg_code = BG_COLORS[_validate_bg_name(bg)]
+        if isinstance(bg, str) and bg.startswith("#"):
+            bg_code = _validate_bg_rgb(
+                _parse_hex_color(bg, label="background hex color")
+            )
+        else:
+            bg_code = BG_COLORS[_validate_bg_name(bg)]
     elif bg_rgb is not None:
         bg_code = _validate_bg_rgb(bg_rgb)
     elif bg_color256 is not None:
@@ -615,8 +681,9 @@ def colored(
         style_lower = style.lower()
         if style_lower not in STYLES:
             valid_styles = ", ".join(sorted(STYLES.keys()))
+            hint = _suggest_hint(style_lower, STYLES.keys())
             raise ValueError(
-                f"Invalid style '{style}'. Supported styles are: {valid_styles}"
+                f"Invalid style '{style}'.{hint} Supported styles are: {valid_styles}"
             )
         style_codes = [STYLES[style_lower]]
     else:

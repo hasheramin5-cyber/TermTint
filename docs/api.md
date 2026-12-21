@@ -284,6 +284,17 @@ Resets the active global theme back to `DEFAULT_THEME`.
 
 ---
 
+### Named, Bright, and Hex Colors
+- Standard foreground/background colors: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`.
+- Bright foreground (ANSI 90–97) / background (ANSI 100–107): `bright_black`, `bright_red`, `bright_green`, `bright_yellow`, `bright_blue`, `bright_magenta`, `bright_cyan`, `bright_white`.
+- Hex colors (`#rgb` or `#rrggbb`) accepted in `color=` and `bg=`, converted to RGB internally so `fallback=True` works automatically.
+
+### Optional Modules (Lazy Import)
+- `termtint.logging.ColorFormatter(logging.Formatter)`: colors formatted log output by level using the active theme roles, respects stream color detection, and never mutates `LogRecord`. Not imported by `import termtint`.
+- `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`. Not imported by `import termtint`.
+
+---
+
 ## State Control Functions
 
 ### `enable_color()`

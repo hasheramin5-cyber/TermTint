@@ -7,6 +7,7 @@ from typing import Any, Optional, TextIO, Union
 from termtint._detect import supports_256color, supports_truecolor
 from termtint.core import (
     _normalize_styles,
+    _parse_hex_color,
     _render_ansi,
     _resolve_color_and_bg,
     _validate_bg_color256,
@@ -96,9 +97,14 @@ class Style:
                 )
 
             if color is not None:
-                self._color = _validate_color_name(color)
-                self._rgb = None
-                self._color256 = None
+                if isinstance(color, str) and color.startswith("#"):
+                    self._rgb = _parse_hex_color(color, label="hex color")
+                    self._color = None
+                    self._color256 = None
+                else:
+                    self._color = _validate_color_name(color)
+                    self._rgb = None
+                    self._color256 = None
             elif rgb is not None:
                 _validate_rgb(rgb)
                 self._rgb = tuple(rgb)
@@ -121,9 +127,14 @@ class Style:
                 )
 
             if bg is not None:
-                self._bg = _validate_bg_name(bg)
-                self._bg_rgb = None
-                self._bg_color256 = None
+                if isinstance(bg, str) and bg.startswith("#"):
+                    self._bg_rgb = _parse_hex_color(bg, label="background hex color")
+                    self._bg = None
+                    self._bg_color256 = None
+                else:
+                    self._bg = _validate_bg_name(bg)
+                    self._bg_rgb = None
+                    self._bg_color256 = None
             elif bg_rgb is not None:
                 _validate_bg_rgb(bg_rgb)
                 self._bg_rgb = tuple(bg_rgb)

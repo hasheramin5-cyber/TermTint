@@ -5,6 +5,7 @@ from typing import Any, Optional, TextIO
 
 from termtint.core import (
     _normalize_styles,
+    _parse_hex_color,
     _render_ansi,
     _resolve_color_and_bg,
     _validate_bg_color256,
@@ -89,11 +90,15 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
     validated: dict[str, Any] = {}
 
     if "color" in definition and definition["color"] is not None:
-        validated["color"] = _validate_color_name(
-            definition["color"],
-            context=f" in role '{role}'",
-            type_label=f"Role '{role}' color",
-        )
+        color_val = definition["color"]
+        if isinstance(color_val, str) and color_val.startswith("#"):
+            validated["rgb"] = _parse_hex_color(color_val, label="hex color")
+        else:
+            validated["color"] = _validate_color_name(
+                color_val,
+                context=f" in role '{role}'",
+                type_label=f"Role '{role}' color",
+            )
 
     if "rgb" in definition and definition["rgb"] is not None:
         _validate_rgb(definition["rgb"])
@@ -104,11 +109,17 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
         validated["color256"] = definition["color256"]
 
     if "bg" in definition and definition["bg"] is not None:
-        validated["bg"] = _validate_bg_name(
-            definition["bg"],
-            context=f" in role '{role}'",
-            type_label=f"Role '{role}' bg",
-        )
+        bg_val = definition["bg"]
+        if isinstance(bg_val, str) and bg_val.startswith("#"):
+            validated["bg_rgb"] = _parse_hex_color(
+                bg_val, label="background hex color"
+            )
+        else:
+            validated["bg"] = _validate_bg_name(
+                bg_val,
+                context=f" in role '{role}'",
+                type_label=f"Role '{role}' bg",
+            )
 
     if "bg_rgb" in definition and definition["bg_rgb"] is not None:
         _validate_bg_rgb(definition["bg_rgb"])
