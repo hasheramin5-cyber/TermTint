@@ -1,5 +1,6 @@
 """Core text coloring and styling implementation for TermTint."""
 
+import functools
 import re
 import sys
 from collections.abc import Sequence
@@ -73,6 +74,18 @@ ANSI_ESCAPE_RE: re.Pattern[str] = re.compile(
 
 HEX_COLOR_RE: re.Pattern[str] = re.compile(
     r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+)
+
+_CUBE_STEPS: tuple[int, ...] = (0, 95, 135, 175, 215, 255)
+_STANDARD_ANSI_NAMES: tuple[str, ...] = (
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+    "white",
 )
 
 
@@ -204,6 +217,10 @@ def _validate_rgb_values(rgb: Any, label: str = "RGB") -> tuple[int, int, int]:
         )
 
     r, g, b = rgb[0], rgb[1], rgb[2]
+    if type(r) is int and type(g) is int and type(b) is int:
+        if 0 <= r <= 255 and 0 <= g <= 255 and 0 <= b <= 255:
+            return (r, g, b)
+
     for i, c in enumerate((r, g, b)):
         if isinstance(c, bool) or not isinstance(c, int):
             tname = type(c).__name__
@@ -317,6 +334,19 @@ ANSI_COLOR_RGB: dict[str, tuple[int, int, int]] = {
 }
 
 
+@functools.lru_cache(maxsize=256)
+def _rgb_to_ansi_cached(r: int, g: int, b: int) -> str:
+    """Pure cached mapping of validated (r, g, b) to closest ANSI color name."""
+    best_color = "white"
+    best_dist = float("inf")
+    for name, (cr, cg, cb) in ANSI_COLOR_RGB.items():
+        dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
+        if dist < best_dist:
+            best_dist = dist
+            best_color = name
+    return best_color
+
+
 def rgb_to_ansi(rgb: Any) -> str:
     """Map an RGB color tuple to the closest standard named ANSI color.
 
@@ -330,16 +360,34 @@ def rgb_to_ansi(rgb: Any) -> str:
         TypeError: If rgb or its components are not valid integers.
         ValueError: If rgb does not have 3 components or components are out of range.
     """
-    _validate_rgb(rgb)
-    r, g, b = tuple(rgb)
-    best_color = "white"
-    best_dist = float("inf")
-    for name, (cr, cg, cb) in ANSI_COLOR_RGB.items():
-        dist = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2
-        if dist < best_dist:
-            best_dist = dist
-            best_color = name
-    return best_color
+    r, g, b = _validate_rgb_values(rgb)
+    return _rgb_to_ansi_cached(r, g, b)
+
+
+@functools.lru_cache(maxsize=256)
+def _rgb_to_256_cached(r: int, g: int, b: int) -> int:
+    """Pure cached mapping of validated (r, g, b) to closest 256-color index."""
+    if r == g == b:
+        if r < 8:
+            return 16
+        if r > 248:
+            return 231
+        return round(((r - 8) / 240) * 23) + 232
+
+    def _closest_step(val: int) -> int:
+        best_idx = 0
+        min_diff = 999
+        for idx, step in enumerate(_CUBE_STEPS):
+            diff = abs(val - step)
+            if diff < min_diff:
+                min_diff = diff
+                best_idx = idx
+        return best_idx
+
+    r_idx = _closest_step(r)
+    g_idx = _closest_step(g)
+    b_idx = _closest_step(b)
+    return 16 + (36 * r_idx) + (6 * g_idx) + b_idx
 
 
 def rgb_to_256(rgb: Any) -> int:
@@ -355,32 +403,29 @@ def rgb_to_256(rgb: Any) -> int:
         TypeError: If rgb or its components are not valid integers.
         ValueError: If rgb does not have 3 components or components are out of range.
     """
-    _validate_rgb(rgb)
-    r, g, b = tuple(rgb)
+    r, g, b = _validate_rgb_values(rgb)
+    return _rgb_to_256_cached(r, g, b)
 
-    if r == g == b:
-        if r < 8:
-            return 16
-        if r > 248:
-            return 231
-        return round(((r - 8) / 240) * 23) + 232
 
-    cube_steps = (0, 95, 135, 175, 215, 255)
+@functools.lru_cache(maxsize=256)
+def _color256_to_ansi_cached(c: int) -> str:
+    """Pure cached mapping of validated 256-color index to ANSI color name."""
+    if c < 8:
+        return _STANDARD_ANSI_NAMES[c]
+    if c < 16:
+        return _STANDARD_ANSI_NAMES[c - 8]
 
-    def _closest_step(val: int) -> int:
-        best_idx = 0
-        min_diff = 999
-        for idx, step in enumerate(cube_steps):
-            diff = abs(val - step)
-            if diff < min_diff:
-                min_diff = diff
-                best_idx = idx
-        return best_idx
+    if c <= 231:
+        idx = c - 16
+        b_idx = idx % 6
+        g_idx = (idx // 6) % 6
+        r_idx = idx // 36
+        return _rgb_to_ansi_cached(
+            _CUBE_STEPS[r_idx], _CUBE_STEPS[g_idx], _CUBE_STEPS[b_idx]
+        )
 
-    r_idx = _closest_step(r)
-    g_idx = _closest_step(g)
-    b_idx = _closest_step(b)
-    return 16 + (36 * r_idx) + (6 * g_idx) + b_idx
+    gray = 8 + 10 * (c - 232)
+    return "white" if gray >= 128 else "black"
 
 
 def color256_to_ansi(color256: Any) -> str:
@@ -397,33 +442,7 @@ def color256_to_ansi(color256: Any) -> str:
         ValueError: If color256 is out of 0-255 range.
     """
     _validate_color256(color256)
-    c = int(color256)
-
-    standard_names = (
-        "black",
-        "red",
-        "green",
-        "yellow",
-        "blue",
-        "magenta",
-        "cyan",
-        "white",
-    )
-    if c < 8:
-        return standard_names[c]
-    if c < 16:
-        return standard_names[c - 8]
-
-    if c <= 231:
-        cube_steps = (0, 95, 135, 175, 215, 255)
-        idx = c - 16
-        b_idx = idx % 6
-        g_idx = (idx // 6) % 6
-        r_idx = idx // 36
-        return rgb_to_ansi((cube_steps[r_idx], cube_steps[g_idx], cube_steps[b_idx]))
-
-    gray = 8 + 10 * (c - 232)
-    return "white" if gray >= 128 else "black"
+    return _color256_to_ansi_cached(int(color256))
 
 
 def _normalize_styles(style: Any) -> list[str]:
@@ -576,6 +595,11 @@ def _render_ansi(
     """
     text_str = str(text)
 
+    if color_code and not bg_code and (not style_codes or style_codes == ["0"]):
+        if not should_color(stream=stream):
+            return text_str
+        return f"\033[{color_code}m{text_str}{RESET_CODE}"
+
     active_styles = (
         [c for c in (style_codes or []) if c != "0"]
         if (color_code or bg_code)
@@ -596,8 +620,7 @@ def _render_ansi(
     if bg_code:
         codes.append(bg_code)
 
-    prefix = f"\033[{';'.join(codes)}m"
-    return f"{prefix}{text_str}{RESET_CODE}"
+    return f"\033[{';'.join(codes)}m{text_str}{RESET_CODE}"
 
 
 def colored(
@@ -633,8 +656,8 @@ def colored(
         ValueError: If invalid color/style or conflicting color options are specified.
         TypeError: If invalid types are supplied for colors, styles, or bg.
     """
-    color_specs = sum(x is not None for x in (color, rgb, color256))
-    bg_specs = sum(x is not None for x in (bg, bg_rgb, bg_color256))
+    color_specs = (color is not None) + (rgb is not None) + (color256 is not None)
+    bg_specs = (bg is not None) + (bg_rgb is not None) + (bg_color256 is not None)
     if color_specs == 0 and bg_specs == 0:
         raise ValueError(
             "A color must be specified using 'color', 'rgb', 'color256', "
