@@ -6,20 +6,32 @@ from typing import Any, Optional, TextIO, Union
 
 from termtint._detect import supports_256color, supports_truecolor
 from termtint.core import (
-    BG_COLORS,
-    COLORS,
     _normalize_styles,
     _render_ansi,
     _resolve_color_and_bg,
     _validate_bg_color256,
+    _validate_bg_name,
     _validate_bg_rgb,
     _validate_color256,
+    _validate_color_name,
     _validate_rgb,
 )
 
 
 class Style:
     """A reusable, immutable styling configuration for terminal output."""
+
+    __slots__ = (
+        "_color",
+        "_rgb",
+        "_color256",
+        "_bg",
+        "_bg_rgb",
+        "_bg_color256",
+        "_styles",
+        "_theme",
+        "_fallback",
+    )
 
     def __init__(
         self,
@@ -84,16 +96,7 @@ class Style:
                 )
 
             if color is not None:
-                if isinstance(color, bool) or not isinstance(color, str):
-                    tname = type(color).__name__
-                    raise TypeError(f"Named color must be a string, got {tname}.")
-                color_lower = color.lower()
-                if color_lower not in COLORS:
-                    valid_colors = ", ".join(sorted(COLORS.keys()))
-                    raise ValueError(
-                        f"Invalid color '{color}'. Supported colors are: {valid_colors}"
-                    )
-                self._color = color_lower
+                self._color = _validate_color_name(color)
                 self._rgb = None
                 self._color256 = None
             elif rgb is not None:
@@ -118,19 +121,7 @@ class Style:
                 )
 
             if bg is not None:
-                if isinstance(bg, bool) or not isinstance(bg, str):
-                    tname = type(bg).__name__
-                    raise TypeError(
-                        f"Named background color must be a string, got {tname}."
-                    )
-                bg_lower = bg.lower()
-                if bg_lower not in BG_COLORS:
-                    valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
-                    raise ValueError(
-                        f"Invalid background color '{bg}'. "
-                        f"Supported background colors are: {valid_bgs}"
-                    )
-                self._bg = bg_lower
+                self._bg = _validate_bg_name(bg)
                 self._bg_rgb = None
                 self._bg_color256 = None
             elif bg_rgb is not None:

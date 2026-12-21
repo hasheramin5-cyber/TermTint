@@ -2,7 +2,6 @@
 
 import re
 import sys
-import unicodedata
 from collections.abc import Sequence
 from typing import Any, Optional, TextIO, Union
 
@@ -90,6 +89,8 @@ def visible_len(text: Any) -> int:
     if stripped.isascii() and stripped.isprintable():
         return len(stripped)
 
+    import unicodedata
+
     width = 0
     for ch in stripped:
         code = ord(ch)
@@ -102,6 +103,39 @@ def visible_len(text: Any) -> int:
         else:
             width += 1
     return width
+
+
+def _validate_color_name(
+    color: Any, context: str = "", type_label: str = "Named color"
+) -> str:
+    """Validate a named foreground color and return its lowercase name."""
+    if isinstance(color, bool) or not isinstance(color, str):
+        tname = type(color).__name__
+        raise TypeError(f"{type_label} must be a string, got {tname}.")
+    color_lower = color.lower()
+    if color_lower not in COLORS:
+        valid_colors = ", ".join(sorted(COLORS.keys()))
+        raise ValueError(
+            f"Invalid color '{color}'{context}. Supported colors are: {valid_colors}"
+        )
+    return color_lower
+
+
+def _validate_bg_name(
+    bg: Any, context: str = "", type_label: str = "Named background color"
+) -> str:
+    """Validate a named background color and return its lowercase name."""
+    if isinstance(bg, bool) or not isinstance(bg, str):
+        tname = type(bg).__name__
+        raise TypeError(f"{type_label} must be a string, got {tname}.")
+    bg_lower = bg.lower()
+    if bg_lower not in BG_COLORS:
+        valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
+        raise ValueError(
+            f"Invalid background color '{bg}'{context}. "
+            f"Supported background colors are: {valid_bgs}"
+        )
+    return bg_lower
 
 
 def _validate_rgb_values(rgb: Any, label: str = "RGB") -> tuple[int, int, int]:
@@ -428,16 +462,7 @@ def _resolve_color_and_bg(
 
     color_code: Optional[str] = None
     if color is not None:
-        if isinstance(color, bool) or not isinstance(color, str):
-            tname = type(color).__name__
-            raise TypeError(f"Named color must be a string, got {tname}.")
-        color_lower = color.lower()
-        if color_lower not in COLORS:
-            valid_colors = ", ".join(sorted(COLORS.keys()))
-            raise ValueError(
-                f"Invalid color '{color}'. Supported colors are: {valid_colors}"
-            )
-        color_code = COLORS[color_lower]
+        color_code = COLORS[_validate_color_name(color)]
     elif rgb is not None:
         if fallback and not has_truecolor(stream):
             if has_256color(stream):
@@ -454,19 +479,7 @@ def _resolve_color_and_bg(
 
     bg_code: Optional[str] = None
     if bg is not None:
-        if isinstance(bg, bool) or not isinstance(bg, str):
-            tname = type(bg).__name__
-            raise TypeError(
-                f"Named background color must be a string, got {tname}."
-            )
-        bg_lower = bg.lower()
-        if bg_lower not in BG_COLORS:
-            valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
-            raise ValueError(
-                f"Invalid background color '{bg}'. "
-                f"Supported background colors are: {valid_bgs}"
-            )
-        bg_code = BG_COLORS[bg_lower]
+        bg_code = BG_COLORS[_validate_bg_name(bg)]
     elif bg_rgb is not None:
         if fallback and not has_truecolor(stream):
             if has_256color(stream):
@@ -580,17 +593,7 @@ def colored(
 
     color_code = None
     if color is not None:
-        if isinstance(color, bool) or not isinstance(color, str):
-            raise TypeError(
-                f"Named color must be a string, got {type(color).__name__}."
-            )
-        color_lower = color.lower()
-        if color_lower not in COLORS:
-            valid_colors = ", ".join(sorted(COLORS.keys()))
-            raise ValueError(
-                f"Invalid color '{color}'. Supported colors are: {valid_colors}"
-            )
-        color_code = COLORS[color_lower]
+        color_code = COLORS[_validate_color_name(color)]
     elif rgb is not None:
         color_code = _validate_rgb(rgb)
     elif color256 is not None:
@@ -598,18 +601,7 @@ def colored(
 
     bg_code = None
     if bg is not None:
-        if isinstance(bg, bool) or not isinstance(bg, str):
-            raise TypeError(
-                f"Named background color must be a string, got {type(bg).__name__}."
-            )
-        bg_lower = bg.lower()
-        if bg_lower not in BG_COLORS:
-            valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
-            raise ValueError(
-                f"Invalid background color '{bg}'. "
-                f"Supported background colors are: {valid_bgs}"
-            )
-        bg_code = BG_COLORS[bg_lower]
+        bg_code = BG_COLORS[_validate_bg_name(bg)]
     elif bg_rgb is not None:
         bg_code = _validate_bg_rgb(bg_rgb)
     elif bg_color256 is not None:

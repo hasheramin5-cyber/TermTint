@@ -5,7 +5,13 @@ import sys
 from enum import Enum, auto
 from typing import Optional, TextIO
 
-from termtint._windows import enable_vt_mode
+if sys.platform == "win32":
+    from termtint._windows import enable_vt_mode
+else:
+
+    def enable_vt_mode() -> bool:
+        """No-op fallback on non-Windows platforms."""
+        return False
 
 
 class ColorState(Enum):
