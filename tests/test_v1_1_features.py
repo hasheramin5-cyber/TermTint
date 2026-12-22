@@ -3,6 +3,7 @@
 import io
 import json
 import logging
+import os
 import pickle
 import subprocess
 import sys
@@ -179,9 +180,11 @@ def test_lazy_imports_not_loaded():
         "if m in sys.modules]; "
         "assert not bad, f'unexpectedly loaded: {bad}'"
     )
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
     res = subprocess.run(
         [sys.executable, "-c", code],
-        env={"PYTHONPATH": "src"},
+        env=env,
         capture_output=True,
         text=True,
     )
