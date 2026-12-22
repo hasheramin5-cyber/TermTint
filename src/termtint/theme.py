@@ -4,14 +4,15 @@ import sys
 from typing import Any, Optional, TextIO
 
 from termtint.core import (
-    BG_COLORS,
-    COLORS,
     _normalize_styles,
+    _parse_hex_color,
     _render_ansi,
     _resolve_color_and_bg,
     _validate_bg_color256,
+    _validate_bg_name,
     _validate_bg_rgb,
     _validate_color256,
+    _validate_color_name,
     _validate_rgb,
 )
 
@@ -90,19 +91,14 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
 
     if "color" in definition and definition["color"] is not None:
         color_val = definition["color"]
-        if isinstance(color_val, bool) or not isinstance(color_val, str):
-            tname = type(color_val).__name__
-            raise TypeError(
-                f"Role '{role}' color must be a string, got {tname}."
+        if isinstance(color_val, str) and color_val.startswith("#"):
+            validated["rgb"] = _parse_hex_color(color_val, label="hex color")
+        else:
+            validated["color"] = _validate_color_name(
+                color_val,
+                context=f" in role '{role}'",
+                type_label=f"Role '{role}' color",
             )
-        color_lower = color_val.lower()
-        if color_lower not in COLORS:
-            valid_colors = ", ".join(sorted(COLORS.keys()))
-            raise ValueError(
-                f"Invalid color '{color_val}' in role '{role}'. "
-                f"Supported colors are: {valid_colors}"
-            )
-        validated["color"] = color_lower
 
     if "rgb" in definition and definition["rgb"] is not None:
         _validate_rgb(definition["rgb"])
@@ -114,19 +110,16 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
 
     if "bg" in definition and definition["bg"] is not None:
         bg_val = definition["bg"]
-        if isinstance(bg_val, bool) or not isinstance(bg_val, str):
-            tname = type(bg_val).__name__
-            raise TypeError(
-                f"Role '{role}' bg must be a string, got {tname}."
+        if isinstance(bg_val, str) and bg_val.startswith("#"):
+            validated["bg_rgb"] = _parse_hex_color(
+                bg_val, label="background hex color"
             )
-        bg_lower = bg_val.lower()
-        if bg_lower not in BG_COLORS:
-            valid_bgs = ", ".join(sorted(BG_COLORS.keys()))
-            raise ValueError(
-                f"Invalid background color '{bg_val}' in role '{role}'. "
-                f"Supported background colors are: {valid_bgs}"
+        else:
+            validated["bg"] = _validate_bg_name(
+                bg_val,
+                context=f" in role '{role}'",
+                type_label=f"Role '{role}' bg",
             )
-        validated["bg"] = bg_lower
 
     if "bg_rgb" in definition and definition["bg_rgb"] is not None:
         _validate_bg_rgb(definition["bg_rgb"])

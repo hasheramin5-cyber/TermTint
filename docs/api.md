@@ -272,7 +272,6 @@ The built-in default theme containing standard semantic roles:
 - `"warning"`: yellow
 - `"info"`: cyan + italic
 - `"muted"`: dim
-- `"brand"`: rgb=(0, 122, 255) + bold
 
 #### `get_theme()`
 Returns the current active global `Theme`.
@@ -282,6 +281,17 @@ Sets the active global `Theme`. Raises `TypeError` if `theme` is not an instance
 
 #### `reset_theme()`
 Resets the active global theme back to `DEFAULT_THEME`.
+
+---
+
+### Named, Bright, and Hex Colors
+- Standard foreground/background colors: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`.
+- Bright foreground (ANSI 90–97) / background (ANSI 100–107): `bright_black`, `bright_red`, `bright_green`, `bright_yellow`, `bright_blue`, `bright_magenta`, `bright_cyan`, `bright_white`.
+- Hex colors (`#rgb` or `#rrggbb`) accepted in `color=` and `bg=`, converted to RGB internally so `fallback=True` works automatically.
+
+### Optional Modules (Lazy Import)
+- `termtint.logging.ColorFormatter(logging.Formatter)`: colors formatted log output by level using the active theme roles, respects stream color detection, and never mutates `LogRecord`. Not imported by `import termtint`.
+- `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`. Not imported by `import termtint`.
 
 ---
 
@@ -364,7 +374,7 @@ Determines if 256-color ANSI palette is supported for the given stream.
 
 ### `supports_truecolor(stream=None)`
 Determines if 24-bit True Color (RGB) is supported for the given stream.
-- Checks TTY status, `FORCE_COLOR >= 3`, `COLORTERM` (`truecolor`, `24bit`), known True Color terminals, and Windows 10 build >= 14931.
+- Checks TTY status, `FORCE_COLOR` (`3`), `COLORTERM` (`truecolor`, `24bit`), known True Color terminals, and Windows 10 build >= 14393.
 - **`stream`** (`TextIO`, optional): Destination stream to check. Defaults to `sys.stdout`.
 - **Returns:** `bool` — `True` if 24-bit True Color is supported; `False` otherwise.
 

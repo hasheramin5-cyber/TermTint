@@ -1,0 +1,91 @@
+# TermTint
+
+> Lightweight, zero-dependency Python (>=3.9) library for colored and styled terminal output using only the standard library. Supports named (standard and bright), hex (`#rgb`/`#rrggbb`), 256-color, and 24-bit RGB foreground/background colors, immutable `Style` objects, role-based `Theme`s, capability detection with fallback, ANSI utilities, Windows VT mode, optional logging integration, and a CLI (`python -m termtint`).
+
+## Install
+
+```bash
+pip install termtint
+```
+
+## Public API
+
+### Formatting & Styles
+- `colored(text, color=None, style=None, rgb=None, color256=None, stream=None, bg=None, bg_rgb=None, bg_color256=None)`: Format text with ANSI color, background, and single style.
+- `styled(text, color=None, style=None, rgb=None, color256=None, theme=None, fallback=False, stream=None, bg=None, bg_rgb=None, bg_color256=None)`: Format text with colors, multiple styles, theme role, and fallback.
+- `Style`: Immutable, hashable styling object with chaining (`.bold()`, `.with_bg()`, etc.), `+`, `.apply()`, `.print()`, and `style("text")`.
+
+### Themes
+- `Theme`: Collection of validated semantic roles (`dict` or `Style`) with `.styled()`, `.print()`, `.get_style()`, `.extend()`.
+- `DEFAULT_THEME`: Built-in theme with roles `success`, `error`, `warning`, `info`, `muted`.
+- `get_theme()`: Return the currently active global `Theme`.
+- `set_theme(theme)`: Set the active global `Theme`.
+- `reset_theme()`: Reset the active global `Theme` to `DEFAULT_THEME`.
+
+### Detection & Color State
+- `enable_color()`: Explicitly force color output on.
+- `disable_color()`: Explicitly force color output off.
+- `is_color_enabled(stream=None)`: Check whether color output is enabled for a stream.
+- `reset_color_state()`: Restore automatic terminal capability detection.
+- `supports_color(stream=None)`: Return whether the stream supports ANSI color.
+- `supports_256color(stream=None)`: Return whether the stream supports 256-color ANSI.
+- `supports_truecolor(stream=None)`: Return whether the stream supports 24-bit RGB color.
+
+### Color Conversion & ANSI Utilities
+- `rgb_to_ansi(rgb)`: Map `(r, g, b)` to nearest standard ANSI color name.
+- `rgb_to_256(rgb)`: Map `(r, g, b)` to nearest 256-color index (0-255).
+- `color256_to_ansi(color256)`: Map 256-color index to nearest standard ANSI color name.
+- `strip_ansi(text)`: Remove ANSI SGR and OSC escape sequences from text.
+- `visible_len(text)`: Estimate visible terminal column width (ANSI-stripped, Unicode-aware).
+
+### Print Helpers & Metadata
+- `print_black`, `print_red`, `print_green`, `print_yellow`, `print_blue`, `print_magenta`, `print_cyan`, `print_white`: Print text in the named color with optional `style`, `bg`, `sep`, `end`, `file`, `flush`.
+- `print_rgb(rgb, *values, ...)`: Print text with 24-bit RGB color (optional `bg_rgb`).
+- `print_256(color256, *values, ...)`: Print text with 256-color ANSI code (optional `bg_color256`).
+- `__version__`: Installed package version string.
+
+### Optional Lazy Modules (not imported by `import termtint`)
+- `termtint.logging.ColorFormatter`: `logging.Formatter` subclass coloring by level via active theme roles.
+- `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`.
+
+## Examples
+
+```python
+from termtint import Style, Theme, colored, strip_ansi, styled, visible_len
+
+# 1. colored()
+print(colored("OK", "green"))
+print(colored("Alert", "bright_red", bg="#222", style="bold"))
+
+# 2. styled()
+print(styled("Deployed", color="#00ff88", style=["bold", "underline"]))
+
+# 3. Style object
+badge = Style("black", bg="bright_yellow", style="bold")
+badge.print("WARN")
+
+# 4. Theme
+theme = Theme({"ok": Style("green", style="bold")})
+theme.print("Ready", "ok")
+
+# 5. Fallback degradation
+print(styled("Accent", color="#ff8800", fallback=True))
+
+# 6. strip_ansi() / visible_len()
+s = styled("Hi", color="cyan", style="bold")
+assert strip_ansi(s) == "Hi" and visible_len(s) == 2
+
+# 7. logging
+import logging
+from termtint.logging import ColorFormatter
+handler = logging.StreamHandler()
+handler.setFormatter(ColorFormatter("%(levelname)s: %(message)s", stream=handler.stream))
+```
+
+## Common Mistakes
+- Foreground options (`color`, `rgb`, `color256`) are mutually exclusive.
+- Background options (`bg`, `bg_rgb`, `bg_color256`) are mutually exclusive.
+- `bold` and `bright` styles both map to ANSI code `1`.
+- Use `fallback=True` with `rgb=` or hex colors if output may run on 16/256-color terminals.
+- Do not wrap output in `strip_ansi()` manually; TermTint already avoids ANSI codes when redirected or non-TTY.
+- `DEFAULT_THEME` only contains `success`, `error`, `warning`, `info`, `muted` (no `brand` role).
