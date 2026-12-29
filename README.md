@@ -556,11 +556,10 @@ See [Migrating from Colorama to TermTint](docs/colorama_migration.md) for a side
 
 ## Limitations
 
-TermTint is intentionally small and focused. It is **not** a full terminal UI framework:
-- No progress bars or spinners
-- No table or layout formatters
-- No cursor movement or screen clearing
-- No markdown or syntax highlighting
+TermTint keeps its core intentionally small and focused on colored and styled text. Optional lazy-imported modules cover ANSI tokenization/wrapping (`termtint.ansi`), stream wrapping (`termtint.stream`), TTY-safe cursor control (`termtint.cursor`), and minimal progress bars/spinners (`termtint.progress`). It is **not** a full terminal UI framework:
+- No full-screen TUI widgets or layout engines
+- No table formatters
+- No markdown rendering or syntax highlighting
 
 If you require full TUI widgets or complex terminal graphics, consider tools like `Rich` or `Textual`.
 

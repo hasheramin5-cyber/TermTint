@@ -33,4 +33,5 @@ When running scripts directly without editable install, set `PYTHONPATH=src`.
 - `src/termtint/_detect.py`: `ColorState`, `NO_COLOR`/`FORCE_COLOR`/`CLICOLOR_FORCE` checks, TTY and capability queries (`supports_color`, `supports_256color`, `supports_truecolor`).
 - `src/termtint/_windows.py`: Win32 Virtual Terminal processing via `ctypes` (imported only on Windows).
 - `src/termtint/logging.py`: Optional `ColorFormatter` (not imported by `import termtint`).
+- `src/termtint/ansi.py`, `stream.py`, `cursor.py`, `progress.py`: Optional lazy-imported modules (<= 200 lines each, not imported by `import termtint`).
 - `src/termtint/__main__.py`: Optional `python -m termtint` CLI (`--demo`, `--list-json`, `--version`).

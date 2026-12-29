@@ -290,6 +290,10 @@ Resets the active global theme back to `DEFAULT_THEME`.
 - Hex colors (`#rgb` or `#rrggbb`) accepted in `color=` and `bg=`, converted to RGB internally so `fallback=True` works automatically.
 
 ### Optional Modules (Lazy Import)
+- `termtint.ansi`: single-pass `tokenize()`, ANSI-aware `wrap_ansi()`, `truncate_ansi()`, `ljust_visible()`, `rjust_visible()`.
+- `termtint.stream`: `StreamWrapper` and `wrap_stream()` keeping or stripping ANSI codes per stream detection.
+- `termtint.cursor`: TTY-safe cursor movement, clear, save/restore, and `hidden_cursor()` / `saved_cursor()` context managers.
+- `termtint.progress`: minimal `ProgressBar` and `Spinner` with plain-line non-TTY fallback.
 - `termtint.logging.ColorFormatter(logging.Formatter)`: colors formatted log output by level using the active theme roles, respects stream color detection, and never mutates `LogRecord`. Not imported by `import termtint`.
 - `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`. Not imported by `import termtint`.
 
