@@ -58,6 +58,7 @@ pytestdebug.log
 
 # Sphinx documentation
 docs/_build/
+site/
 
 # PyBuilder
 .pybuilder/
