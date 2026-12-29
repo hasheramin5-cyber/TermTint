@@ -5,8 +5,8 @@
 | 0: Foundation | `2.0.0a1` | done | [#16](https://github.com/hasheramin5-cyber/TermTint/pull/16) | [v2.0.0a1](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a1) | Baselines, budgets, CI hardening, CodeQL, docs-sync, governance |
 | 1: Core hardening | `2.0.0a2` | done | [#19](https://github.com/hasheramin5-cyber/TermTint/pull/19) | [v2.0.0a2](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a2) | Min Python 3.11, mypy strict, 99.48% cov, detection fix, security/fuzz |
 | 2: Fast ANSI & streams | `2.0.0a3` | done | [#20](https://github.com/hasheramin5-cyber/TermTint/pull/20) | [v2.0.0a3](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a3) | `termtint.ansi`, `termtint.stream` (macOS 3.12 skipped due to queueing) |
-| 3: Cursor & progress | `2.0.0a4` | in progress | TBD | TBD | `termtint.cursor`, `termtint.progress`, CI concurrency/timeouts |
-| 4: Logging, themes, AI | `2.0.0a5` | pending | — | — | `termtint.logging` v2, `termtint.themegen`, `termtint.agent`, CLI |
+| 3: Cursor & progress | `2.0.0a4` | done | [#21](https://github.com/hasheramin5-cyber/TermTint/pull/21) | [v2.0.0a4](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a4) | `termtint.cursor`, `termtint.progress`, CI concurrency/timeouts |
+| 4: Logging, themes, AI | `2.0.0a5` | in progress | TBD | TBD | `termtint.logging` v2, `termtint.themegen`, `termtint.agent`, `--schema` |
 | 5: Docs & website | `2.0.0b1` | pending | — | — | README rewrite, static B&W site, Pages workflow |
 | 6: Release candidate | `2.0.0rc1` | pending | — | — | Full matrix, v1.1.0 vs v2.0.0rc1 report, final migration guide |
 

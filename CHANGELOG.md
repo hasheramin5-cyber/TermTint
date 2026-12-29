@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0a5] - 2026-12-29
+
+### Added
+- **`termtint.logging` v2**: Structured logging support in `ColorFormatter` (`color_logger`, `fields`, `json_mode`) using lazy `json`, without mutating `LogRecord` or coloring JSON/non-TTY output.
+- **`termtint.themegen`** (optional, lazy-imported, <= 200 lines): `contrast_ratio()`, `adjust_for_contrast()`, and `generate_theme()` producing WCAG-checked semantic themes from a base color via stdlib `colorsys`.
+- **`termtint.agent`** (optional, lazy-imported, <= 200 lines): `is_ci_or_agent()` checking only officially documented CI/agent env vars and `configure_for_agent()`.
+- **CLI `--schema`**: Added JSON Schema output to `python -m termtint`, plus `optional_modules` in `--list-json`.
+- **AI Docs**: Auto-generated `llms-full.txt` in `tools/gen_docs.py`; updated `llms.txt` and `AGENTS.md`.
+
+---
+
 ## [2.0.0a4] - 2026-12-29
 
 ### Added

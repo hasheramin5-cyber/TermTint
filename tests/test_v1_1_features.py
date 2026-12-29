@@ -164,6 +164,11 @@ def test_cli_flags(capsys):
     assert "bright_red" in data["colors"]
     assert "bold" in data["styles"]
     assert "success" in data["theme_roles"]
+    assert "termtint.agent" in data["optional_modules"]
+
+    assert cli_main(["--schema"]) == 0
+    schema = json.loads(capsys.readouterr().out)
+    assert "$schema" in schema and "properties" in schema
 
     assert cli_main(["--demo"]) == 0
     demo_out = capsys.readouterr().out

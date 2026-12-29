@@ -294,8 +294,10 @@ Resets the active global theme back to `DEFAULT_THEME`.
 - `termtint.stream`: `StreamWrapper` and `wrap_stream()` keeping or stripping ANSI codes per stream detection.
 - `termtint.cursor`: TTY-safe cursor movement, clear, save/restore, and `hidden_cursor()` / `saved_cursor()` context managers.
 - `termtint.progress`: minimal `ProgressBar` and `Spinner` with plain-line non-TTY fallback.
-- `termtint.logging.ColorFormatter(logging.Formatter)`: colors formatted log output by level using the active theme roles, respects stream color detection, and never mutates `LogRecord`. Not imported by `import termtint`.
-- `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`. Not imported by `import termtint`.
+- `termtint.logging.ColorFormatter(logging.Formatter)`: colors formatted log output by level using the active theme roles, supports `color_logger`, `fields`, and `json_mode`, respects stream color detection, and never mutates `LogRecord`. Not imported by `import termtint`.
+- `termtint.themegen`: `contrast_ratio()`, `adjust_for_contrast()`, and `generate_theme()` (WCAG 2.1 checked via `colorsys`).
+- `termtint.agent`: `is_ci_or_agent()` (officially documented CI/agent env vars only) and `configure_for_agent()`.
+- `python -m termtint`: CLI with `--demo`, `--list-json`, `--schema`, and `--version`. Not imported by `import termtint`.
 
 ---
 

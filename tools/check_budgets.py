@@ -65,8 +65,8 @@ OPTIONAL_MODULES = (
     "agent.py",
 )
 
-WHEEL_BUDGET_BYTES = 36_350  # v1.1.0 baseline 30,292 B + 20%
-SDIST_BUDGET_BYTES = 64_230  # v1.1.0 baseline 53,525 B + 20%
+WHEEL_BUDGET_BYTES = 48_000  # v2.0.0a5 (all 7 optional modules) 39,855 B + ~20%
+SDIST_BUDGET_BYTES = 80_000  # v2.0.0a5 (all 7 optional modules) 66,205 B + ~20%
 OPTIONAL_LINE_CAP = 200
 
 
