@@ -19,3 +19,15 @@ Log of notable decisions made during TermTint v2.0.0 development.
 - **Decision**: Pin `actions/checkout`, `actions/setup-python`, `pypa/gh-action-pypi-publish`, and `github/codeql-action` to full 40-char commit SHAs resolved from GitHub API.
 - **Why**: Supply-chain security best practice; Dependabot keeps them updated weekly.
 - **Alternatives**: Mutable major tags (`@v7`).
+
+## D-004: Raise minimum supported Python to 3.11
+- **Date**: 2026-12-29 (Phase 1)
+- **Decision**: Set `requires-python = ">=3.11"` and test Python 3.11–3.14 on Linux, Windows, and macOS.
+- **Why**: Per `devguide.python.org/versions/` (verified Dec 2026), Python 3.9 reached EOL Oct 2025 and Python 3.10 reached EOL Oct 1, 2026. Python 3.11 is the oldest branch still receiving security fixes (until Oct 2027).
+- **Alternatives**: Keeping 3.9/3.10 (adds EOL maintenance burden).
+
+## D-005: Lock-free atomic tuple replacement for global state
+- **Date**: 2026-12-29 (Phase 1)
+- **Decision**: Key `_detect._cached_auto` on `(stream, env_snapshot, result)` via atomic single-tuple assignment rather than importing `threading.RLock`.
+- **Why**: Fixes stale auto-detection across environment variable changes while keeping `threading` out of `import termtint` startup imports.
+- **Alternatives**: Adding a `threading.Lock` (loads `threading` on every import).

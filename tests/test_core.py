@@ -453,4 +453,6 @@ def test_package_exports():
     assert termtint.color256_to_ansi is termtint.core.color256_to_ansi
     assert termtint.strip_ansi is termtint.core.strip_ansi
     assert termtint.visible_len is termtint.core.visible_len
-    assert termtint.__version__ == "2.0.0a1"
+    from importlib.metadata import version
+
+    assert termtint.__version__ == version("termtint")

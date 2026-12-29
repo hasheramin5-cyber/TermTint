@@ -37,7 +37,7 @@ from termtint.theme import (
     set_theme,
 )
 
-__version__ = "2.0.0a1"
+__version__ = "2.0.0a2"
 
 __all__ = [
     "colored",

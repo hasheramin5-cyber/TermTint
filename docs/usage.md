@@ -284,9 +284,24 @@ print(styled("Graceful 256", color256=208, fallback=True))
 
 ## Environment Configuration
 
-### NO_COLOR Compliance
+### NO_COLOR Compliance & Detection Precedence
 
-TermTint respects `NO_COLOR` in automatic mode ([no-color.org](https://no-color.org)). When the `NO_COLOR` environment variable is set to any non-empty value, automatic color formatting is disabled:
+TermTint evaluates color enablement in the following order (first matching rule wins):
+
+| Priority | Condition | Result |
+|:---------|:----------|:-------|
+| 1 | `enable_color()` / `disable_color()` | `True` / `False` |
+| 2 | `NO_COLOR` is set and non-empty ([no-color.org](https://no-color.org)) | `False` |
+| 3 | `FORCE_COLOR=0` | `False` |
+| 4 | `FORCE_COLOR` in `("1", "2", "3", "true", "TRUE")` | `True` |
+| 5 | `CLICOLOR_FORCE` in `("1", "true", "TRUE")` | `True` |
+| 6 | `CLICOLOR=0` | `False` |
+| 7 | Stream is not a TTY (`not stream.isatty()`) | `False` |
+| 8 | `TERM=dumb` (case-insensitive) | `False` |
+| 9 | Windows VT / `WT_SESSION` / `ANSICON` / `ConEmuANSI` / `COLORTERM` | `True` (else `enable_vt_mode()`) |
+| 10 | Other platforms (TTY, non-dumb `TERM`) | `True` |
+
+When the `NO_COLOR` environment variable is set to any non-empty value, automatic color formatting is disabled:
 
 ```bash
 NO_COLOR=1 python my_script.py
