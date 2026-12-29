@@ -1,0 +1,45 @@
+# Performance & Resource Budgets
+
+Measured on **Python 3.12.10 (win32)** against **v1.1.0** (Phase 0 baseline, 2026-12-29).
+
+## Baselines (v1.1.0)
+
+| Metric | Baseline | CI Budget (+20%) |
+|:-------|---------:|-----------------:|
+| Import time (median of 20) | 16.62 ms (min 11.50, max 38.85) | advisory |
+| Stdlib modules loaded by `import termtint` | 6 (`_typing`, `collections.abc`, `contextlib`, `typing`, `typing.io`, `typing.re`) | allow-list enforced |
+| Wheel size (`dist/termtint-*.whl`) | 30,292 bytes | 36,350 bytes (core baseline) |
+| Sdist size (`dist/termtint-*.tar.gz`) | 53,525 bytes | 64,230 bytes (core baseline) |
+| Optional module line cap | n/a (68 lines for `logging.py`) | <= 200 lines each |
+| `tracemalloc` import (current / peak) | 832,029 B / 847,540 B | advisory |
+| `tracemalloc` 10k `colored()` (current / peak) | 832,117 B / 832,218 B | advisory |
+
+## Micro-Benchmark (100,000 iterations, `benchmarks/benchmark.py`)
+
+| Test Case | Total Time | Throughput |
+|:----------|-----------:|-----------:|
+| `colored('hello world', 'green')` | 0.1053 s | 949,867 ops/sec |
+| `colored('hello world', 'green', style='bold')` | 0.1679 s | 595,514 ops/sec |
+| `colored('hello world', rgb=(255, 80, 80))` | 0.2751 s | 363,464 ops/sec |
+| `colored('hello world', color256=196)` | 0.1256 s | 796,198 ops/sec |
+| Raw ANSI string baseline | 0.0055 s | 18,130,394 ops/sec |
+| Colorama `Fore.GREEN + text + RESET` | 0.0154 s | 6,496,670 ops/sec |
+
+## Core File Line Counts (v1.1.0)
+
+| File | Lines |
+|:-----|------:|
+| `__init__.py` | 74 |
+| `__main__.py` | 79 |
+| `_detect.py` | 221 |
+| `_windows.py` | 39 |
+| `core.py` | 1,136 |
+| `logging.py` | 68 |
+| `style.py` | 616 |
+| `theme.py` | 403 |
+
+## Measurement Notes
+
+- Import allow-list is enforced in a clean subprocess with a copy of `os.environ` (preserving `SYSTEMROOT` on Windows).
+- Optional modules (`ansi`, `stream`, `cursor`, `progress`, `logging`, `themegen`, `agent`) must never be imported by `import termtint` and each must stay <= 200 lines.
+- Wheel/sdist budgets for Phase 0 are baseline +20%; as new optional modules are added in Phases 2–4, size budgets are tracked honestly in this table alongside core-only import measurements.

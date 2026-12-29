@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0a1] - 2026-12-29
+
+### Added
+- **Phase 0 Foundation**: Recorded v1.1.0 baselines and +20% CI budgets in `docs/performance.md`.
+- **Budget & Docs Tooling**: Added `tools/check_budgets.py` (import allow-list, dist size budget, optional module 200-line cap) and `tools/gen_docs.py` (generates `docs/api_generated.md` and executes README Python snippets).
+- **CI Hardening**: Pinned all third-party GitHub Actions to full commit SHAs, added least-privilege `permissions:`, added CodeQL workflow (`.github/workflows/codeql.yml`), added `budgets` and `docs-sync` CI jobs, and switched Dependabot to weekly schedules.
+- **Governance & Repo Files**: Added `GOVERNANCE.md`, `.github/CODEOWNERS`, `.coderabbit.yaml`, `docs/PHASES.md`, `docs/DECISIONS.md`, and `docs/migrating_to_v2.md`.
+
+### Changed
+- Refreshed `SECURITY.md` with supported versions (`2.0.0a1`, `1.1.x`) and explicit untrusted-text threat model note (`strip_ansi()`).
+- Updated `docs/publishing.md` with a pre-release and release checklist.
+
+---
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
