@@ -762,7 +762,7 @@ def styled(
     if isinstance(fallback, bool):
         use_fallback = fallback
     elif hasattr(fallback, "write") or hasattr(fallback, "isatty"):
-        stream = fallback  # type: ignore[assignment]
+        stream = fallback
         use_fallback = False
     else:
         raise TypeError(

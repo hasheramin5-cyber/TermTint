@@ -81,7 +81,7 @@ class Style:
                     "Cannot specify 'theme' together with 'color', 'rgb', "
                     "'color256', 'bg', 'bg_rgb', or 'bg_color256'."
                 )
-            self._theme = theme
+            self._theme: str | None = theme
             self._color: str | None = None
             self._rgb: tuple[int, int, int] | None = None
             self._color256: int | None = None
@@ -107,7 +107,7 @@ class Style:
                     self._color256 = None
             elif rgb is not None:
                 _validate_rgb(rgb)
-                self._rgb = tuple(rgb)
+                self._rgb = (rgb[0], rgb[1], rgb[2])
                 self._color = None
                 self._color256 = None
             elif color256 is not None:
@@ -137,7 +137,7 @@ class Style:
                     self._bg_color256 = None
             elif bg_rgb is not None:
                 _validate_bg_rgb(bg_rgb)
-                self._bg_rgb = tuple(bg_rgb)
+                self._bg_rgb = (bg_rgb[0], bg_rgb[1], bg_rgb[2])
                 self._bg = None
                 self._bg_color256 = None
             elif bg_color256 is not None:
@@ -380,7 +380,8 @@ class Style:
         elif not isinstance(theme, Theme):
             tname = type(theme).__name__
             raise TypeError(f"theme must be a Theme instance, got {tname}.")
-        return theme.get_style(role)
+        result: Style = theme.get_style(role)
+        return result
 
     def apply(self, text: Any, stream: TextIO | None = None) -> str:
         """Apply this style to text, returning an ANSI string or plain text.
