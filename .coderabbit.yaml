@@ -1,0 +1,26 @@
+language: "en-US"
+reviews:
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "src/termtint/**"
+      instructions: >
+        Enforce TermTint mission: zero runtime dependencies (stdlib only),
+        no import-time side effects (no env reads, I/O, or ctypes at import),
+        keep optional modules lazy-imported and <= 200 lines each,
+        and maintain backward compatibility with 1.x unless documented in
+        docs/migrating_to_v2.md.
+    - path: "pyproject.toml"
+      instructions: >
+        Ensure no runtime dependencies are added and the description stays
+        exactly: "A lightweight, zero-dependency Python library for simple
+        colored and styled terminal output."
+    - path: "tests/**"
+      instructions: >
+        Verify tests isolate environment variables (NO_COLOR, FORCE_COLOR,
+        CLICOLOR, TERM) and keep SYSTEMROOT in subprocess environments.
+    - path: "docs/**"
+      instructions: >
+        Ensure documentation matches the current code and phase, and never
+        invents APIs, environment variables, or version numbers.

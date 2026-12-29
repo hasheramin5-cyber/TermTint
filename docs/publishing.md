@@ -63,3 +63,14 @@ To publish a new version of TermTint to PyPI:
    ```bash
    pip install termtint
    ```
+
+---
+
+## Release Checklist
+
+1. Bump `version` in `pyproject.toml`, `__version__` in `src/termtint/__init__.py`, and add the section in `CHANGELOG.md`.
+2. Run `pytest -q`, `ruff check .`, `python tools/gen_docs.py`, `python -m build`, and `python tools/check_budgets.py`.
+3. Open PR, wait for all CI checks (`test`, `budgets`, `docs-sync`, `CodeQL`) to pass, review diff, and merge with `--merge`.
+4. Create the GitHub Release (`--prerelease` for `a`/`b`/`rc` versions); watch `.github/workflows/publish.yml`.
+5. Verify in a fresh virtual environment: `pip install [--pre] termtint==<version>` and `python -c "import termtint; print(termtint.__version__)"`.
+6. Update `docs/PHASES.md` with PR and release links.
