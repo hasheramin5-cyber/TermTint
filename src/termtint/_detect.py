@@ -3,7 +3,7 @@
 import os
 import sys
 from enum import Enum, auto
-from typing import Optional, TextIO
+from typing import TextIO
 
 if sys.platform == "win32":
     from termtint._windows import enable_vt_mode
@@ -22,8 +22,26 @@ class ColorState(Enum):
     DISABLED = auto()
 
 
+_ENV_KEYS = (
+    "NO_COLOR",
+    "FORCE_COLOR",
+    "CLICOLOR",
+    "CLICOLOR_FORCE",
+    "TERM",
+    "COLORTERM",
+    "WT_SESSION",
+    "ANSICON",
+    "ConEmuANSI",
+)
+
 _current_state: ColorState = ColorState.AUTO
-_cached_auto: Optional[tuple[TextIO, bool]] = None
+_cached_auto: tuple[TextIO, tuple[str | None, ...], bool] | None = None
+
+
+def _env_snapshot() -> tuple[str | None, ...]:
+    """Return a hashable snapshot of color-detection environment variables."""
+    env = os.environ
+    return tuple(env.get(k) for k in _ENV_KEYS)
 
 
 def set_color_state(state: ColorState) -> None:
@@ -51,7 +69,7 @@ def reset_color_state() -> None:
     set_color_state(ColorState.AUTO)
 
 
-def should_color(stream: Optional[TextIO] = None) -> bool:
+def should_color(stream: TextIO | None = None) -> bool:
     """Determine whether color output should be enabled.
 
     Args:
@@ -70,11 +88,12 @@ def should_color(stream: Optional[TextIO] = None) -> bool:
     target_stream = stream if stream is not None else sys.stdout
 
     if target_stream is sys.stdout:
+        env_key = _env_snapshot()
         cached = _cached_auto
-        if cached is not None and cached[0] is target_stream:
-            return cached[1]
+        if cached is not None and cached[0] is target_stream and cached[1] == env_key:
+            return cached[2]
         res = _detect_color_support(target_stream)
-        _cached_auto = (target_stream, res)
+        _cached_auto = (target_stream, env_key, res)
         return res
 
     return _detect_color_support(target_stream)
@@ -93,11 +112,16 @@ def _detect_color_support(stream: TextIO) -> bool:
     if os.environ.get("NO_COLOR", "") != "":
         return False
 
-    # 2. Check explicit force environment flags
-    if os.environ.get("FORCE_COLOR") in ("1", "2", "3", "true", "TRUE"):
+    # 2. Check explicit force / disable environment flags
+    force_color = os.environ.get("FORCE_COLOR")
+    if force_color == "0":
+        return False
+    if force_color in ("1", "2", "3", "true", "TRUE"):
         return True
     if os.environ.get("CLICOLOR_FORCE") in ("1", "true", "TRUE"):
         return True
+    if os.environ.get("CLICOLOR") == "0":
+        return False
 
     # 3. Check stream TTY capability
     try:
@@ -123,7 +147,7 @@ def _detect_color_support(stream: TextIO) -> bool:
     return True
 
 
-def supports_color(stream: Optional[TextIO] = None) -> bool:
+def supports_color(stream: TextIO | None = None) -> bool:
     """Determine whether the terminal or stream supports color output.
 
     Args:
@@ -135,7 +159,7 @@ def supports_color(stream: Optional[TextIO] = None) -> bool:
     return should_color(stream=stream)
 
 
-def supports_256color(stream: Optional[TextIO] = None) -> bool:
+def supports_256color(stream: TextIO | None = None) -> bool:
     """Determine whether the terminal or stream supports 256-color ANSI output.
 
     Args:
@@ -176,7 +200,7 @@ def supports_256color(stream: Optional[TextIO] = None) -> bool:
     return False
 
 
-def supports_truecolor(stream: Optional[TextIO] = None) -> bool:
+def supports_truecolor(stream: TextIO | None = None) -> bool:
     """Determine whether the terminal or stream supports 24-bit True Color (RGB).
 
     Args:

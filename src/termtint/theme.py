@@ -1,7 +1,7 @@
 """Theme support and semantic styling for TermTint."""
 
 import sys
-from typing import Any, Optional, TextIO
+from typing import Any, TextIO
 
 from termtint.core import (
     _normalize_styles,
@@ -145,7 +145,7 @@ class Theme:
 
     def __init__(
         self,
-        roles: Optional[dict[str, Any]] = None,
+        roles: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialize a new Theme with validated semantic roles.
@@ -223,7 +223,7 @@ class Theme:
         self,
         text: Any,
         role: str,
-        stream: Optional[TextIO] = None,
+        stream: TextIO | None = None,
     ) -> str:
         """Format text according to a semantic role in this theme.
 
@@ -267,8 +267,8 @@ class Theme:
     def print(
         self,
         *values: Any,
-        role: Optional[str] = None,
-        file: Optional[TextIO] = None,
+        role: str | None = None,
+        file: TextIO | None = None,
         sep: str = " ",
         end: str = "\n",
         flush: bool = False,
@@ -318,7 +318,7 @@ class Theme:
 
     def extend(
         self,
-        roles: Optional[dict[str, dict[str, Any]]] = None,
+        roles: dict[str, dict[str, Any]] | None = None,
         **kwargs: dict[str, Any],
     ) -> "Theme":
         """Create a new Theme combining this theme's roles with additional roles.

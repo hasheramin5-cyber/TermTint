@@ -4,11 +4,11 @@ TermTint v2.0.0 is designed to be backward compatible with v1.x. Any intentional
 
 ## Summary of Breaking Changes
 
-_None in `2.0.0a1` (Foundation)._
+- **Minimum Python version is now 3.11** (Python 3.9 and 3.10 reached EOL in Oct 2025 and Oct 2026 respectively).
 
 ## Minimum Python Version
 
-To be confirmed and updated in Phase 1 (`2.0.0a2`).
+`requires-python = ">=3.11"` (verified against `devguide.python.org/versions/` in December 2026).
 
 ## New Optional Modules
 

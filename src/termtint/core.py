@@ -4,7 +4,7 @@ import functools
 import re
 import sys
 from collections.abc import Sequence
-from typing import Any, Optional, TextIO, Union
+from typing import Any, TextIO
 
 from termtint._detect import (
     ColorState,
@@ -514,22 +514,22 @@ def _normalize_styles(style: Any) -> list[str]:
 
 
 def _resolve_color_and_bg(
-    color: Optional[str] = None,
-    rgb: Optional[tuple[int, int, int]] = None,
-    color256: Optional[int] = None,
-    bg: Optional[str] = None,
-    bg_rgb: Optional[tuple[int, int, int]] = None,
-    bg_color256: Optional[int] = None,
+    color: str | None = None,
+    rgb: tuple[int, int, int] | None = None,
+    color256: int | None = None,
+    bg: str | None = None,
+    bg_rgb: tuple[int, int, int] | None = None,
+    bg_color256: int | None = None,
     fallback: bool = False,
-    stream: Optional[TextIO] = None,
+    stream: TextIO | None = None,
     truecolor_check: Any = None,
     color256_check: Any = None,
-) -> tuple[Optional[str], Optional[str]]:
+) -> tuple[str | None, str | None]:
     """Resolve foreground and background ANSI codes with optional fallback."""
     has_truecolor = supports_truecolor if truecolor_check is None else truecolor_check
     has_256color = supports_256color if color256_check is None else color256_check
 
-    color_code: Optional[str] = None
+    color_code: str | None = None
     if color is not None:
         if isinstance(color, str) and color.startswith("#"):
             rgb = _parse_hex_color(color, label="hex color")
@@ -550,7 +550,7 @@ def _resolve_color_and_bg(
         else:
             color_code = _validate_color256(color256)
 
-    bg_code: Optional[str] = None
+    bg_code: str | None = None
     if bg is not None:
         if isinstance(bg, str) and bg.startswith("#"):
             bg_rgb = _parse_hex_color(bg, label="background hex color")
@@ -576,10 +576,10 @@ def _resolve_color_and_bg(
 
 def _render_ansi(
     text: Any,
-    color_code: Optional[str] = None,
-    style_codes: Optional[list[str]] = None,
-    bg_code: Optional[str] = None,
-    stream: Optional[TextIO] = None,
+    color_code: str | None = None,
+    style_codes: list[str] | None = None,
+    bg_code: str | None = None,
+    stream: TextIO | None = None,
 ) -> str:
     """Render text with ANSI escape codes for color, background, and styles.
 
@@ -625,14 +625,14 @@ def _render_ansi(
 
 def colored(
     text: Any,
-    color: Optional[str] = None,
-    style: Optional[str] = None,
-    rgb: Optional[tuple[int, int, int]] = None,
-    color256: Optional[int] = None,
-    stream: Optional[TextIO] = None,
-    bg: Optional[str] = None,
-    bg_rgb: Optional[tuple[int, int, int]] = None,
-    bg_color256: Optional[int] = None,
+    color: str | None = None,
+    style: str | None = None,
+    rgb: tuple[int, int, int] | None = None,
+    color256: int | None = None,
+    stream: TextIO | None = None,
+    bg: str | None = None,
+    bg_rgb: tuple[int, int, int] | None = None,
+    bg_color256: int | None = None,
 ) -> str:
     """Format text with ANSI escape codes for color, bg, and optional style.
 
@@ -723,16 +723,16 @@ def colored(
 
 def styled(
     text: Any,
-    color: Optional[str] = None,
-    style: Optional[Union[str, Sequence[str]]] = None,
-    rgb: Optional[tuple[int, int, int]] = None,
-    color256: Optional[int] = None,
-    theme: Optional[str] = None,
-    fallback: Union[bool, TextIO] = False,
-    stream: Optional[TextIO] = None,
-    bg: Optional[str] = None,
-    bg_rgb: Optional[tuple[int, int, int]] = None,
-    bg_color256: Optional[int] = None,
+    color: str | None = None,
+    style: str | Sequence[str] | None = None,
+    rgb: tuple[int, int, int] | None = None,
+    color256: int | None = None,
+    theme: str | None = None,
+    fallback: bool | TextIO = False,
+    stream: TextIO | None = None,
+    bg: str | None = None,
+    bg_rgb: tuple[int, int, int] | None = None,
+    bg_color256: int | None = None,
 ) -> str:
     """Format text with ANSI escape codes for colors, styles, background, and themes.
 
@@ -859,7 +859,7 @@ def disable_color() -> None:
     set_color_state(ColorState.DISABLED)
 
 
-def is_color_enabled(stream: Optional[TextIO] = None) -> bool:
+def is_color_enabled(stream: TextIO | None = None) -> bool:
     """Check whether colored output is currently enabled.
 
     Args:
@@ -879,11 +879,11 @@ def reset_color_state() -> None:
 def _print_color(
     color: str,
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Internal helper to print colored values."""
@@ -896,12 +896,12 @@ def _print_color(
 def print_rgb(
     rgb: tuple[int, int, int],
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
-    bg_rgb: Optional[tuple[int, int, int]] = None,
+    style: str | None = None,
+    bg: str | None = None,
+    bg_rgb: tuple[int, int, int] | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted with 24-bit True Color (RGB).
@@ -926,12 +926,12 @@ def print_rgb(
 def print_256(
     color256: int,
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
-    bg_color256: Optional[int] = None,
+    style: str | None = None,
+    bg: str | None = None,
+    bg_color256: int | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted with 256-color ANSI code.
@@ -962,11 +962,11 @@ def print_256(
 
 def print_black(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in black."""
@@ -984,11 +984,11 @@ def print_black(
 
 def print_red(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in red."""
@@ -1006,11 +1006,11 @@ def print_red(
 
 def print_green(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in green."""
@@ -1028,11 +1028,11 @@ def print_green(
 
 def print_yellow(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in yellow."""
@@ -1050,11 +1050,11 @@ def print_yellow(
 
 def print_blue(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in blue."""
@@ -1072,11 +1072,11 @@ def print_blue(
 
 def print_magenta(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in magenta."""
@@ -1094,11 +1094,11 @@ def print_magenta(
 
 def print_cyan(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in cyan."""
@@ -1116,11 +1116,11 @@ def print_cyan(
 
 def print_white(
     *values: Any,
-    style: Optional[str] = None,
-    bg: Optional[str] = None,
+    style: str | None = None,
+    bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: Optional[TextIO] = None,
+    file: TextIO | None = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in white."""

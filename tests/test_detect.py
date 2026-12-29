@@ -265,3 +265,24 @@ def test_concurrent_should_color():
         t.join()
     assert not errors
 
+
+def test_env_change_invalidates_auto_cache(monkeypatch):
+    reset_color_state()
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR", raising=False)
+    monkeypatch.delenv("CLICOLOR_FORCE", raising=False)
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    assert should_color() is True
+
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert should_color() is False
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("FORCE_COLOR", "0")
+    assert should_color() is False
+
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.setenv("CLICOLOR", "0")
+    assert should_color() is False
+
+

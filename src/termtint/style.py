@@ -2,7 +2,7 @@
 
 import sys
 from collections.abc import Sequence
-from typing import Any, Optional, TextIO, Union
+from typing import Any, TextIO
 
 from termtint._detect import supports_256color, supports_truecolor
 from termtint.core import (
@@ -36,15 +36,15 @@ class Style:
 
     def __init__(
         self,
-        color: Optional[str] = None,
-        style: Optional[Union[str, Sequence[str]]] = None,
-        rgb: Optional[tuple[int, int, int]] = None,
-        color256: Optional[int] = None,
-        theme: Optional[str] = None,
+        color: str | None = None,
+        style: str | Sequence[str] | None = None,
+        rgb: tuple[int, int, int] | None = None,
+        color256: int | None = None,
+        theme: str | None = None,
         fallback: bool = False,
-        bg: Optional[str] = None,
-        bg_rgb: Optional[tuple[int, int, int]] = None,
-        bg_color256: Optional[int] = None,
+        bg: str | None = None,
+        bg_rgb: tuple[int, int, int] | None = None,
+        bg_color256: int | None = None,
     ) -> None:
         """Initialize a new Style instance.
 
@@ -82,12 +82,12 @@ class Style:
                     "'color256', 'bg', 'bg_rgb', or 'bg_color256'."
                 )
             self._theme = theme
-            self._color: Optional[str] = None
-            self._rgb: Optional[tuple[int, int, int]] = None
-            self._color256: Optional[int] = None
-            self._bg: Optional[str] = None
-            self._bg_rgb: Optional[tuple[int, int, int]] = None
-            self._bg_color256: Optional[int] = None
+            self._color: str | None = None
+            self._rgb: tuple[int, int, int] | None = None
+            self._color256: int | None = None
+            self._bg: str | None = None
+            self._bg_rgb: tuple[int, int, int] | None = None
+            self._bg_color256: int | None = None
         else:
             self._theme = None
             color_specs = sum(x is not None for x in (color, rgb, color256))
@@ -173,32 +173,32 @@ class Style:
             self._styles = ()
 
     @property
-    def color(self) -> Optional[str]:
+    def color(self) -> str | None:
         """Return the named color if configured."""
         return self._color
 
     @property
-    def rgb(self) -> Optional[tuple[int, int, int]]:
+    def rgb(self) -> tuple[int, int, int] | None:
         """Return the RGB tuple if configured."""
         return self._rgb
 
     @property
-    def color256(self) -> Optional[int]:
+    def color256(self) -> int | None:
         """Return the 256-color index if configured."""
         return self._color256
 
     @property
-    def bg(self) -> Optional[str]:
+    def bg(self) -> str | None:
         """Return the named background color if configured."""
         return self._bg
 
     @property
-    def bg_rgb(self) -> Optional[tuple[int, int, int]]:
+    def bg_rgb(self) -> tuple[int, int, int] | None:
         """Return the background RGB tuple if configured."""
         return self._bg_rgb
 
     @property
-    def bg_color256(self) -> Optional[int]:
+    def bg_color256(self) -> int | None:
         """Return the 256-color background index if configured."""
         return self._bg_color256
 
@@ -208,7 +208,7 @@ class Style:
         return self._styles
 
     @property
-    def theme(self) -> Optional[str]:
+    def theme(self) -> str | None:
         """Return the theme role if configured."""
         return self._theme
 
@@ -293,37 +293,37 @@ class Style:
             styles.append("dim")
         return self._clone(style=styles)
 
-    def with_color(self, color: Optional[str]) -> "Style":
+    def with_color(self, color: str | None) -> "Style":
         """Return a new Style with the specified named color."""
         return self._clone(color=color, rgb=None, color256=None, theme=None)
 
-    def with_rgb(self, rgb: Optional[tuple[int, int, int]]) -> "Style":
+    def with_rgb(self, rgb: tuple[int, int, int] | None) -> "Style":
         """Return a new Style with the specified RGB tuple."""
         return self._clone(color=None, rgb=rgb, color256=None, theme=None)
 
-    def with_color256(self, color256: Optional[int]) -> "Style":
+    def with_color256(self, color256: int | None) -> "Style":
         """Return a new Style with the specified 256-color index."""
         return self._clone(color=None, rgb=None, color256=color256, theme=None)
 
-    def with_bg(self, bg: Optional[str]) -> "Style":
+    def with_bg(self, bg: str | None) -> "Style":
         """Return a new Style with the specified named background color."""
         return self._clone(bg=bg, bg_rgb=None, bg_color256=None, theme=None)
 
-    def with_bg_rgb(self, bg_rgb: Optional[tuple[int, int, int]]) -> "Style":
+    def with_bg_rgb(self, bg_rgb: tuple[int, int, int] | None) -> "Style":
         """Return a new Style with the specified background RGB tuple."""
         return self._clone(bg=None, bg_rgb=bg_rgb, bg_color256=None, theme=None)
 
-    def with_bg_color256(self, bg_color256: Optional[int]) -> "Style":
+    def with_bg_color256(self, bg_color256: int | None) -> "Style":
         """Return a new Style with the specified 256-color background index."""
         return self._clone(bg=None, bg_rgb=None, bg_color256=bg_color256, theme=None)
 
     def with_style(
-        self, style: Optional[Union[str, Sequence[str]]]
+        self, style: str | Sequence[str] | None
     ) -> "Style":
         """Return a new Style with the specified styles."""
         return self._clone(style=style)
 
-    def with_theme(self, theme: Optional[str]) -> "Style":
+    def with_theme(self, theme: str | None) -> "Style":
         """Return a new Style with the specified theme role."""
         return self._clone(
             color=None,
@@ -362,7 +362,7 @@ class Style:
 
     @classmethod
     def from_role(
-        cls, role: str, theme: Optional[Any] = None
+        cls, role: str, theme: Any | None = None
     ) -> "Style":
         """Create a Style instance from a registered theme role.
 
@@ -382,7 +382,7 @@ class Style:
             raise TypeError(f"theme must be a Theme instance, got {tname}.")
         return theme.get_style(role)
 
-    def apply(self, text: Any, stream: Optional[TextIO] = None) -> str:
+    def apply(self, text: Any, stream: TextIO | None = None) -> str:
         """Apply this style to text, returning an ANSI string or plain text.
 
         Args:
@@ -455,7 +455,7 @@ class Style:
         *values: Any,
         sep: str = " ",
         end: str = "\n",
-        file: Optional[TextIO] = None,
+        file: TextIO | None = None,
         flush: bool = False,
     ) -> None:
         """Print styled values directly to a stream.
@@ -476,7 +476,7 @@ class Style:
         if flush:
             target_file.flush()
 
-    def __call__(self, text: Any, stream: Optional[TextIO] = None) -> str:
+    def __call__(self, text: Any, stream: TextIO | None = None) -> str:
         """Allow calling the Style instance directly like a function."""
         return self.apply(text, stream=stream)
 

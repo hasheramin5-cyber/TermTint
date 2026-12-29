@@ -8,7 +8,7 @@ Example:
 """
 
 import logging
-from typing import Optional, TextIO
+from typing import TextIO
 
 from termtint.core import styled
 from termtint.theme import get_theme
@@ -34,10 +34,10 @@ class ColorFormatter(logging.Formatter):
 
     def __init__(
         self,
-        fmt: Optional[str] = None,
-        datefmt: Optional[str] = None,
+        fmt: str | None = None,
+        datefmt: str | None = None,
         style: str = "%",
-        stream: Optional[TextIO] = None,
+        stream: TextIO | None = None,
     ) -> None:
         """Initialize a ColorFormatter.
 

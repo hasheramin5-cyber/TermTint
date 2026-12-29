@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0a2] - 2026-12-29
+
+### Changed
+- **Minimum Python 3.11**: Updated `requires-python` to `>=3.11` (Python 3.9 and 3.10 are EOL), updated classifiers and Ruff target to `py311`, and added `macos-latest` to the CI matrix.
+- **Type Checking & Coverage**: Added strict `mypy` configuration and a 95% coverage threshold in `pyproject.toml` and CI.
+- **Tests**: Replaced hard-coded version assertion with `importlib.metadata.version("termtint")`.
+
+### Fixed
+- **Detection Cache Key**: Keyed `_detect._cached_auto` on `(stream, env_snapshot, result)` so changes to `NO_COLOR`, `FORCE_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE`, `TERM`, `COLORTERM`, `WT_SESSION`, `ANSICON`, or `ConEmuANSI` invalidate the cached result immediately.
+- **Environment Conventions**: Added `FORCE_COLOR=0` and `CLICOLOR=0` disable handling in auto mode, documented the full precedence table in `docs/usage.md`, and added tests for every row.
+
+### Added
+- **Security & Fuzzing**: Added `docs/security.md` (threat model and regex ReDoS review) and Hypothesis fuzz tests in `tests/test_security_fuzz.py` (`dev`-only dependency).
+
+---
+
 ## [2.0.0a1] - 2026-12-29
 
 ### Added

@@ -16,20 +16,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
         exclude:
-          - os: ubuntu-latest
-            python-version: "3.9"
           - os: windows-latest
-            python-version: "3.10"
-          - os: windows-latest
-            python-version: "3.11"
+            python-version: "3.12"
           - os: windows-latest
             python-version: "3.13"
-        include:
-          - os: ubuntu-24.04
-            python-version: "3.9"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: macos-latest
+            python-version: "3.13"
 
     steps:
       - name: Checkout repository
@@ -50,9 +47,13 @@ jobs:
         run: |
           ruff check .
 
+      - name: Run type checker (mypy)
+        run: |
+          mypy
+
       - name: Run tests with Pytest
         run: |
-          pytest --cov=termtint
+          pytest --cov=termtint --cov-report=term-missing
 
       - name: Build package artifacts
         run: |

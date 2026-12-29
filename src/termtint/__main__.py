@@ -3,7 +3,6 @@
 import argparse
 import json
 import sys
-from typing import Optional
 
 from termtint import __version__, colored, styled
 from termtint.core import COLORS, STYLES
@@ -38,7 +37,7 @@ def _print_list_json() -> None:
     print(json.dumps(payload, indent=2))
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     """Run the TermTint CLI."""
     parser = argparse.ArgumentParser(
         prog="termtint",
