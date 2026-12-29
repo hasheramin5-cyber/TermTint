@@ -46,6 +46,25 @@ Measured on **Python 3.12.10 (win32)** against **v1.1.0** (Phase 0 baseline, 202
 
 ## Phase 2 Additions (`termtint.ansi`, `termtint.stream`)
 
-- `src/termtint/ansi.py`: 166/200 lines, 100% test coverage.
+- `src/termtint/ansi.py`: 200/200 lines (incl. `ansi_to_html`), 100% test coverage.
 - `src/termtint/stream.py`: 79/200 lines, 100% test coverage.
 - Neither module is imported by `import termtint` (still 6 modules on Windows, 25 transitive stdlib modules on Linux Python 3.12).
+
+## Honest Comparison: v1.1.0 vs v2.0.0rc1
+
+Measured on the same host (Python 3.12.10, win32):
+
+| Metric | v1.1.0 Baseline | v2.0.0rc1 |
+|:-------|----------------:|----------:|
+| Import time (median of 20) | 16.62 ms | 28.94 ms (min 18.18, max 95.80) |
+| Stdlib modules at import (win32) | 6 | 6 (unchanged; 0 optional modules) |
+| `tracemalloc` import (cur / peak) | 832,029 / 847,540 B | 840,980 / 857,469 B |
+| Wheel size | 30,292 B | 34,606 B (all 7 optional modules) |
+| Sdist size | 53,525 B | 56,007 B (`docs/gallery/` removed) |
+| `colored('hello world', 'green')` | 0.1053 s | 0.1494 s |
+| `colored(..., style='bold')` | 0.1679 s | 0.2322 s |
+| `colored(..., rgb=(255, 80, 80))` | 0.2751 s | 0.2662 s |
+| `colored(..., color256=196)` | 0.1256 s | 0.1177 s |
+| Static docs site size | n/a | 32,174 B (8 pages, zero JS/images) |
+
+Note: Import time and micro-benchmark numbers fluctuate with CPU load; `colored()` overhead reflects the extra env-snapshot tuple in `_detect.should_color()` that fixes stale auto-detection across environment changes.

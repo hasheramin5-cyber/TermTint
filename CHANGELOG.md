@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0rc1] - 2026-12-29
+
+### Changed
+- **Release Candidate**: Recorded honest **v1.1.0 vs v2.0.0rc1** import-time, `tracemalloc`, size, and micro-benchmark comparison in `docs/performance.md`.
+- Finalized `docs/migrating_to_v2.md`, `SECURITY.md`, and `docs/PHASES.md` ahead of maintainer review for final `2.0.0`.
+
+---
+
 ## [2.0.0b1] - 2026-12-29
 
 ### Added
