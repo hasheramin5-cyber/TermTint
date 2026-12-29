@@ -2,12 +2,13 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest released version of TermTint.
+Security fixes are applied to the latest released stable version and active v2 pre-releases.
 
 | Version | Supported |
 |:--------|:----------|
-| 0.5.x   | Yes       |
-| < 0.5   | No        |
+| 2.0.0a1 | Yes       |
+| 1.1.x   | Yes       |
+| < 1.1   | No        |
 
 ## Reporting a vulnerability
 
@@ -17,17 +18,20 @@ Use GitHub's private reporting instead:
 
 1. Open the [Security tab](https://github.com/hasheramin5-cyber/TermTint/security) of this repository.
 2. Click **Report a vulnerability**.
-3. Describe the problem, the affected version and, if possible, steps to reproduce it.
+3. Describe the problem, the affected version, and reproduction steps if possible.
 
 You can expect an acknowledgement within a few days. Once a fix is ready, it will be
 released and the report will be credited unless you prefer to stay anonymous.
 
-## Scope
+## Scope & Threat Model
 
-TermTint is a small, zero-runtime-dependency library that builds ANSI escape sequences
-and reads a few environment variables (`NO_COLOR`, `FORCE_COLOR`, `COLORTERM`, `TERM`).
-Examples of in-scope reports:
+TermTint is a zero-runtime-dependency library that builds ANSI escape sequences
+and reads terminal environment variables (`NO_COLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE`,
+`COLORTERM`, `TERM`).
 
-- escape-sequence injection through input that TermTint is expected to sanitise
-- crashes or hangs caused by crafted input to `strip_ansi()` or `visible_len()`
-- unsafe behaviour of the Windows console (`ctypes`) integration
+- **Untrusted text**: TermTint does **not** sanitize untrusted input containing raw ANSI
+  escape sequences. When displaying or logging untrusted text, pass it through
+  `strip_ansi()` first.
+- **In-scope reports**: crashes, hangs, or ReDoS caused by crafted input to
+  `strip_ansi()`, `visible_len()`, or validation functions; unsafe behaviour in the
+  Windows console (`ctypes`) integration.
