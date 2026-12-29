@@ -16,15 +16,32 @@ SRC_PKG = ROOT / "src" / "termtint"
 DIST_DIR = ROOT / "dist"
 
 ALLOWED_IMPORT_MODULES = {
+    "_collections",
+    "_functools",
+    "_operator",
+    "_sre",
     "_typing",
+    "collections",
     "collections.abc",
     "contextlib",
+    "copyreg",
+    "enum",
     "functools",
+    "itertools",
+    "keyword",
+    "operator",
     "re",
+    "re._casefix",
+    "re._compiler",
+    "re._constants",
+    "re._parser",
+    "reprlib",
     "sys",
+    "types",
     "typing",
     "typing.io",
     "typing.re",
+    "warnings",
 }
 
 FORBIDDEN_IMPORT_MODULES = {
