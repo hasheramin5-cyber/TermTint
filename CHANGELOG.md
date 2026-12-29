@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0a4] - 2026-12-29
+
+### Added
+- **`termtint.cursor`** (optional, lazy-imported, <= 200 lines): TTY-safe `hide`, `show`, `move_up`, `move_down`, `move_right`, `move_left`, `move_to`, `clear_line`, `clear_screen`, `save`, `restore`, plus `hidden_cursor` and `saved_cursor` context managers (always restores on exceptions and `KeyboardInterrupt`).
+- **`termtint.progress`** (optional, lazy-imported, <= 200 lines): minimal `ProgressBar` (iterable, manual updates, context manager) and `Spinner` (daemon thread with clean shutdown; plain-line fallback on non-TTY).
+
+### Changed
+- **CI**: Added workflow `concurrency` (`cancel-in-progress: true`), `timeout-minutes: 30` on all jobs, and narrowed `macos-latest` matrix to oldest (`3.11`) and newest (`3.14`) Python while keeping full `3.11`–`3.14` on Linux and Windows.
+- Rewrote `README.md` Limitations section to accurately reflect optional modules.
+
+---
+
 ## [2.0.0a3] - 2026-12-29
 
 ### Added

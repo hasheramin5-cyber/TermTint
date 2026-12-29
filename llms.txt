@@ -45,6 +45,10 @@ pip install termtint
 - `__version__`: Installed package version string.
 
 ### Optional Lazy Modules (not imported by `import termtint`)
+- `termtint.ansi`: Single-pass `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, `ljust_visible()`, `rjust_visible()`.
+- `termtint.stream`: `StreamWrapper` / `wrap_stream()` to keep or strip ANSI codes per stream detection.
+- `termtint.cursor`: TTY-safe `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, `hidden_cursor()`, `saved_cursor()`.
+- `termtint.progress`: Minimal `ProgressBar` and `Spinner` with non-TTY plain-line fallback.
 - `termtint.logging.ColorFormatter`: `logging.Formatter` subclass coloring by level via active theme roles.
 - `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`.
 
