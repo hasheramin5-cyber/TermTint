@@ -7,8 +7,8 @@
 | 2: Fast ANSI & streams | `2.0.0a3` | done | [#20](https://github.com/hasheramin5-cyber/TermTint/pull/20) | [v2.0.0a3](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a3) | `termtint.ansi`, `termtint.stream` (macOS 3.12 skipped due to queueing) |
 | 3: Cursor & progress | `2.0.0a4` | done | [#21](https://github.com/hasheramin5-cyber/TermTint/pull/21) | [v2.0.0a4](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a4) | `termtint.cursor`, `termtint.progress`, CI concurrency/timeouts |
 | 4: Logging, themes, AI | `2.0.0a5` | done | [#22](https://github.com/hasheramin5-cyber/TermTint/pull/22) | [v2.0.0a5](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a5) | `termtint.logging` v2, `termtint.themegen`, `termtint.agent`, `--schema` (macOS 3.11 skipped due to queueing) |
-| 5: Docs & website | `2.0.0b1` | in progress | TBD | TBD | README rewrite, static B&W site, Pages workflow |
-| 6: Release candidate | `2.0.0rc1` | pending | — | — | Full matrix, v1.1.0 vs v2.0.0rc1 report, final migration guide |
+| 5: Docs & website | `2.0.0b1` | done | [#23](https://github.com/hasheramin5-cyber/TermTint/pull/23) | [v2.0.0b1](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0b1) | README rewrite, gallery removed, static B&W site enabled (macOS queued/skipped) |
+| 6: Release candidate | `2.0.0rc1` | in progress | TBD | TBD | Final benchmarks, v1.1.0 vs v2.0.0rc1 report, migration guide, RC release |
 
 ## Budget Snapshot
 

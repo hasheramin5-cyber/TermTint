@@ -6,7 +6,7 @@ Security fixes are applied to the latest released stable version and active v2 p
 
 | Version | Supported |
 |:--------|:----------|
-| 2.0.0a1 | Yes       |
+| 2.0.0rc1 | Yes      |
 | 1.1.x   | Yes       |
 | < 1.1   | No        |
 
