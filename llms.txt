@@ -49,8 +49,10 @@ pip install termtint
 - `termtint.stream`: `StreamWrapper` / `wrap_stream()` to keep or strip ANSI codes per stream detection.
 - `termtint.cursor`: TTY-safe `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, `hidden_cursor()`, `saved_cursor()`.
 - `termtint.progress`: Minimal `ProgressBar` and `Spinner` with non-TTY plain-line fallback.
-- `termtint.logging.ColorFormatter`: `logging.Formatter` subclass coloring by level via active theme roles.
-- `python -m termtint`: CLI with `--demo`, `--list-json`, and `--version`.
+- `termtint.logging.ColorFormatter`: `logging.Formatter` subclass with level colors, `color_logger`, `fields`, and `json_mode`.
+- `termtint.themegen`: `contrast_ratio()`, `adjust_for_contrast()`, `generate_theme()` (WCAG-checked via `colorsys`).
+- `termtint.agent`: `is_ci_or_agent()` and `configure_for_agent()` for CI/agent plain-text output.
+- `python -m termtint`: CLI with `--demo`, `--list-json`, `--schema`, and `--version`.
 
 ## Examples
 

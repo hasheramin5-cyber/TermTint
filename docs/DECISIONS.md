@@ -31,3 +31,9 @@ Log of notable decisions made during TermTint v2.0.0 development.
 - **Decision**: Key `_detect._cached_auto` on `(stream, env_snapshot, result)` via atomic single-tuple assignment rather than importing `threading.RLock`.
 - **Why**: Fixes stale auto-detection across environment variable changes while keeping `threading` out of `import termtint` startup imports.
 - **Alternatives**: Adding a `threading.Lock` (loads `threading` on every import).
+
+## D-006: Raise dist size budgets for full v2 optional module suite
+- **Date**: 2026-12-29 (Phase 4)
+- **Decision**: Update `tools/check_budgets.py` size budgets from v1.1.0 core-only (`36,350 B` wheel / `64,230 B` sdist) to `48,000 B` wheel / `80,000 B` sdist (+~20% over measured v2.0.0a5 `39,855 B` / `66,205 B`).
+- **Why**: All 7 optional lazy-imported modules (`ansi`, `stream`, `cursor`, `progress`, `logging`, `themegen`, `agent`) are now shipped in the distribution while keeping each `<= 200` lines and `import termtint` unchanged at zero optional imports.
+- **Alternatives**: Removing optional modules (violates v2.0.0 scope) or weakening the import allow-list (never acceptable).

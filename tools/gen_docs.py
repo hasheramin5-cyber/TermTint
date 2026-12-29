@@ -96,10 +96,36 @@ def check_readme_snippets() -> int:
     return 0
 
 
+def generate_llms_full_txt() -> str:
+    """Build llms-full.txt combining API summary, optional modules, and examples."""
+    api_md = generate_api_md()
+    optional = [
+        "",
+        "## Optional Lazy-Imported Modules",
+        "",
+        "- `termtint.ansi`: `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, "
+        "`ljust_visible()`, `rjust_visible()`",
+        "- `termtint.stream`: `StreamWrapper`, `wrap_stream()`",
+        "- `termtint.cursor`: `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, "
+        "`hidden_cursor()`, `saved_cursor()`",
+        "- `termtint.progress`: `ProgressBar`, `Spinner`",
+        "- `termtint.logging`: `ColorFormatter` (structured fields & JSON mode)",
+        "- `termtint.themegen`: `contrast_ratio()`, `adjust_for_contrast()`, "
+        "`generate_theme()`",
+        "- `termtint.agent`: `is_ci_or_agent()`, `configure_for_agent()`",
+        "- `python -m termtint`: `--demo`, `--list-json`, `--schema`, `--version`",
+        "",
+    ]
+    return api_md + "\n".join(optional)
+
+
 def main() -> int:
     out_path = ROOT / "docs" / "api_generated.md"
     out_path.write_text(generate_api_md(), encoding="utf-8")
     print(f"Wrote {out_path.relative_to(ROOT)}")
+    llms_full = ROOT / "llms-full.txt"
+    llms_full.write_text(generate_llms_full_txt(), encoding="utf-8")
+    print(f"Wrote {llms_full.relative_to(ROOT)}")
     if "--skip-snippets" not in sys.argv:
         return check_readme_snippets()
     return 0

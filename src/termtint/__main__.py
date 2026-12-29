@@ -8,6 +8,16 @@ from termtint import __version__, colored, styled
 from termtint.core import COLORS, STYLES
 from termtint.theme import DEFAULT_THEME
 
+_OPTIONAL_MODULES = (
+    "termtint.ansi",
+    "termtint.stream",
+    "termtint.cursor",
+    "termtint.progress",
+    "termtint.logging",
+    "termtint.themegen",
+    "termtint.agent",
+)
+
 
 def _print_demo() -> None:
     """Print a showcase of colors, bright colors, styles, and theme roles."""
@@ -33,8 +43,58 @@ def _print_list_json() -> None:
         "colors": sorted(COLORS.keys()),
         "styles": sorted(STYLES.keys()),
         "theme_roles": sorted(DEFAULT_THEME._roles.keys()),
+        "optional_modules": list(_OPTIONAL_MODULES),
     }
     print(json.dumps(payload, indent=2))
+
+
+def _print_schema() -> None:
+    """Print a JSON Schema describing TermTint's styling options."""
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "TermTint Style Definition",
+        "version": __version__,
+        "type": "object",
+        "properties": {
+            "color": {
+                "type": "string",
+                "description": "Named color or '#rgb' / '#rrggbb' hex string.",
+                "examples": sorted(COLORS.keys()) + ["#ff8800", "#f80"],
+            },
+            "rgb": {
+                "type": "array",
+                "items": {"type": "integer", "minimum": 0, "maximum": 255},
+                "minItems": 3,
+                "maxItems": 3,
+            },
+            "color256": {"type": "integer", "minimum": 0, "maximum": 255},
+            "bg": {
+                "type": "string",
+                "description": "Background color name or hex string.",
+                "examples": sorted(COLORS.keys()) + ["#112233", "#123"],
+            },
+            "bg_rgb": {
+                "type": "array",
+                "items": {"type": "integer", "minimum": 0, "maximum": 255},
+                "minItems": 3,
+                "maxItems": 3,
+            },
+            "bg_color256": {"type": "integer", "minimum": 0, "maximum": 255},
+            "style": {
+                "oneOf": [
+                    {"type": "string", "enum": sorted(STYLES.keys())},
+                    {
+                        "type": "array",
+                        "items": {"type": "string", "enum": sorted(STYLES.keys())},
+                    },
+                ]
+            },
+            "theme": {"type": "string", "enum": sorted(DEFAULT_THEME._roles.keys())},
+            "fallback": {"type": "boolean"},
+        },
+        "additionalProperties": False,
+    }
+    print(json.dumps(schema, indent=2))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Print valid color names, style names, and theme roles as JSON.",
     )
     parser.add_argument(
+        "--schema",
+        action="store_true",
+        help="Print JSON Schema for TermTint style definitions.",
+    )
+    parser.add_argument(
         "--version",
         action="store_true",
         help="Print the TermTint version.",
@@ -65,6 +130,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.list_json:
         _print_list_json()
+        return 0
+    if args.schema:
+        _print_schema()
         return 0
     if args.demo:
         _print_demo()
