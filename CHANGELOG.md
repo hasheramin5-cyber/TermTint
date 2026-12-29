@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0a3] - 2026-12-29
+
+### Added
+- **`termtint.ansi`** (optional, lazy-imported, <= 200 lines): Single-pass `tokenize()`, ANSI-aware `wrap_ansi()`, `truncate_ansi()`, `ljust_visible()`, and `rjust_visible()`.
+- **`termtint.stream`** (optional, lazy-imported, <= 200 lines): `StreamWrapper` and `wrap_stream()` that keep or strip ANSI codes according to per-stream color detection.
+
+---
+
 ## [2.0.0a2] - 2026-12-29
 
 ### Changed

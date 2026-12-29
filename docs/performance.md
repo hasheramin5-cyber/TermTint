@@ -43,3 +43,9 @@ Measured on **Python 3.12.10 (win32)** against **v1.1.0** (Phase 0 baseline, 202
 - Import allow-list is enforced in a clean subprocess with a copy of `os.environ` (preserving `SYSTEMROOT` on Windows).
 - Optional modules (`ansi`, `stream`, `cursor`, `progress`, `logging`, `themegen`, `agent`) must never be imported by `import termtint` and each must stay <= 200 lines.
 - Wheel/sdist budgets for Phase 0 are baseline +20%; as new optional modules are added in Phases 2–4, size budgets are tracked honestly in this table alongside core-only import measurements.
+
+## Phase 2 Additions (`termtint.ansi`, `termtint.stream`)
+
+- `src/termtint/ansi.py`: 166/200 lines, 100% test coverage.
+- `src/termtint/stream.py`: 79/200 lines, 100% test coverage.
+- Neither module is imported by `import termtint` (still 6 modules on Windows, 25 transitive stdlib modules on Linux Python 3.12).
