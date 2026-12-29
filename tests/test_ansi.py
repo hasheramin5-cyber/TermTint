@@ -67,3 +67,15 @@ def test_ljust_and_rjust_visible() -> None:
         ljust_visible(s, 5, "ab")
     with pytest.raises(ValueError, match="single character"):
         rjust_visible(s, 5, "")
+
+
+def test_ansi_to_html() -> None:
+    from termtint.ansi import ansi_to_html
+
+    raw = "\x1b[1;32m<ok>\x1b[0m \x1b[2;3;4;9mfmt\x1b[0m \x1b[38;2;10;20;30mrgb\x1b[0m"
+    out = ansi_to_html(raw)
+    assert "&lt;ok&gt;" in out
+    assert "font-weight:bold" in out and "color:#0a0" in out
+    assert "text-decoration:line-through" in out
+    assert "color:rgb(10,20,30)" in out
+    assert ansi_to_html("\x1b[31mopen") == '<span style="color:#c00">open</span>'

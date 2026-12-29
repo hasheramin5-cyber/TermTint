@@ -1,11 +1,12 @@
-"""Optional single-pass ANSI tokenizer and layout helpers (lazy import).
+"""Optional single-pass ANSI tokenizer, layout, and HTML helpers (lazy import).
 
 Example:
-    >>> from termtint.ansi import tokenize, wrap_ansi
-    >>> list(tokenize("\x1b[32mhi\x1b[0m"))
+    >>> from termtint.ansi import tokenize
+    >>> list(tokenize("\\x1b[32mhi\\x1b[0m"))
     [('sgr', '\\x1b[32m'), ('text', 'hi'), ('sgr', '\\x1b[0m')]
 """
 
+import html
 import re
 from collections.abc import Iterator
 
@@ -16,13 +17,21 @@ _TOKEN_RE = re.compile(
     r"|(\x1b\].*?(?:\x1b\\|\x07))"
     r"|(\x1b(?:\[[0-?]*[ -/]*[@-~]|[@-Z\\-_]))"
 )
-_RESET_SEQ = "\x1b[0m"
+_RESET_SEQS = ("\x1b[0m", "\x1b[m")
+_FG_HEX = {
+    "30": "#000", "31": "#c00", "32": "#0a0", "33": "#a60",
+    "34": "#00c", "35": "#a0a", "36": "#0aa", "37": "#ccc",
+    "90": "#555", "91": "#f55", "92": "#5f5", "93": "#ff5",
+    "94": "#55f", "95": "#f5f", "96": "#5ff", "97": "#fff",
+}
+_SGR_CSS = {
+    "1": "font-weight:bold", "2": "opacity:0.65", "3": "font-style:italic",
+    "4": "text-decoration:underline", "9": "text-decoration:line-through",
+}
 
 
 def tokenize(text: str) -> Iterator[tuple[str, str]]:
-    """Yield ``(kind, value)`` tokens from ``text`` in a single pass.
-
-    Kinds are ``"text"``, ``"sgr"``, ``"osc"``, and ``"esc"``.
+    """Yield ``(kind, value)`` tokens (``text``, ``sgr``, ``osc``, ``esc``).
 
     Example:
         >>> list(tokenize("hi"))
@@ -45,15 +54,8 @@ def tokenize(text: str) -> Iterator[tuple[str, str]]:
         yield ("text", text[pos:])
 
 
-def _is_reset(seq: str) -> bool:
-    return seq in (_RESET_SEQ, "\x1b[m")
-
-
 def wrap_ansi(text: str, width: int) -> str:
-    """Wrap ``text`` to ``width`` visible columns, preserving ANSI styles.
-
-    Active SGR sequences are closed before a wrapped newline and reopened on
-    the following line.
+    """Wrap ``text`` to ``width`` visible columns, closing/reopening styles.
 
     Example:
         >>> wrap_ansi("\\x1b[31mhello world\\x1b[0m", 5)
@@ -67,10 +69,7 @@ def wrap_ansi(text: str, width: int) -> str:
     for kind, val in tokenize(text):
         if kind == "sgr":
             out.append(val)
-            if _is_reset(val):
-                active.clear()
-            else:
-                active.append(val)
+            active.clear() if val in _RESET_SEQS else active.append(val)
             continue
         if kind != "text":
             out.append(val)
@@ -80,8 +79,7 @@ def wrap_ansi(text: str, width: int) -> str:
                 if active:
                     out.append(RESET_CODE)
                 out.append("\n")
-                if active:
-                    out.extend(active)
+                out.extend(active)
                 line_len = 0
                 continue
             ch_w = visible_len(ch)
@@ -89,8 +87,7 @@ def wrap_ansi(text: str, width: int) -> str:
                 if active:
                     out.append(RESET_CODE)
                 out.append("\n")
-                if active:
-                    out.extend(active)
+                out.extend(active)
                 line_len = 0
                 if ch == " ":
                     continue
@@ -119,7 +116,7 @@ def truncate_ansi(text: str, width: int, suffix: str = "...") -> str:
     for kind, val in tokenize(text):
         if kind == "sgr":
             out.append(val)
-            has_active = not _is_reset(val)
+            has_active = val not in _RESET_SEQS
             continue
         if kind != "text":
             out.append(val)
@@ -141,7 +138,7 @@ def truncate_ansi(text: str, width: int, suffix: str = "...") -> str:
 
 
 def ljust_visible(text: str, width: int, fillchar: str = " ") -> str:
-    """Left-justify ``text`` based on its visible terminal width.
+    """Left-justify ``text`` using visible width.
 
     Example:
         >>> ljust_visible("\\x1b[31mhi\\x1b[0m", 5)
@@ -149,12 +146,11 @@ def ljust_visible(text: str, width: int, fillchar: str = " ") -> str:
     """
     if len(fillchar) != 1:
         raise ValueError("fillchar must be a single character.")
-    pad = max(0, width - visible_len(text))
-    return f"{text}{fillchar * pad}"
+    return f"{text}{fillchar * max(0, width - visible_len(text))}"
 
 
 def rjust_visible(text: str, width: int, fillchar: str = " ") -> str:
-    """Right-justify ``text`` based on its visible terminal width.
+    """Right-justify ``text`` using visible width.
 
     Example:
         >>> rjust_visible("\\x1b[31mhi\\x1b[0m", 5)
@@ -162,5 +158,43 @@ def rjust_visible(text: str, width: int, fillchar: str = " ") -> str:
     """
     if len(fillchar) != 1:
         raise ValueError("fillchar must be a single character.")
-    pad = max(0, width - visible_len(text))
-    return f"{fillchar * pad}{text}"
+    return f"{fillchar * max(0, width - visible_len(text))}{text}"
+
+
+def ansi_to_html(text: str) -> str:
+    """Convert ANSI SGR text into HTML-escaped ``<span>`` markup.
+
+    Example:
+        >>> ansi_to_html("\\x1b[32mok\\x1b[0m")
+        '<span style="color:#0a0">ok</span>'
+    """
+    parts: list[str] = []
+    open_span = False
+    for kind, val in tokenize(text):
+        if kind == "text":
+            parts.append(html.escape(val))
+        elif kind == "sgr":
+            if open_span:
+                parts.append("</span>")
+                open_span = False
+            codes = val[2:-1].split(";") if val[2:-1] else ["0"]
+            if codes == ["0"]:
+                continue
+            css: list[str] = []
+            i = 0
+            while i < len(codes):
+                c = codes[i]
+                if c in _FG_HEX:
+                    css.append(f"color:{_FG_HEX[c]}")
+                elif c in _SGR_CSS:
+                    css.append(_SGR_CSS[c])
+                elif c == "38" and i + 4 < len(codes) and codes[i + 1] == "2":
+                    css.append(f"color:rgb({codes[i+2]},{codes[i+3]},{codes[i+4]})")
+                    i += 4
+                i += 1
+            if css:
+                parts.append(f'<span style="{";".join(css)}">')
+                open_span = True
+    if open_span:
+        parts.append("</span>")
+    return "".join(parts)

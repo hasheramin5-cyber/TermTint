@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0b1] - 2026-12-29
+
+### Added
+- **`ansi_to_html()`** in `termtint.ansi`: converts ANSI SGR text into HTML-escaped `<span>` markup for terminal demo blocks.
+- **Static Docs Website**: Added `tools/build_site.py` generating a strictly black-and-white (`#000`/`#fff`, monospace, zero JS/images) static site with real TermTint terminal demos, `.github/workflows/pages.yml` (pinned SHAs), and `tests/test_site.py`.
+
+### Changed
+- **README Rewrite**: Replaced image showcase with a text-only colour showcase, added honest `colorama` and `termcolor` comparison (including when not to use TermTint), added "Why it is light" citing measured budgets, and updated documentation links.
+- **CI**: Extended `docs-sync` job to also run `tools/build_site.py`.
+
+### Removed
+- Removed unreferenced `docs/gallery/` image files.
+
+---
+
 ## [2.0.0a5] - 2026-12-29
 
 ### Added
