@@ -479,7 +479,8 @@ def color256_to_ansi(color256: object) -> str:
         ValueError: If color256 is out of 0-255 range.
     """
     _validate_color256(color256)
-    return _color256_to_ansi_cached(int(color256))
+    assert isinstance(color256, int)
+    return _color256_to_ansi_cached(color256)
 
 
 def _normalize_styles(style: object) -> list[str]:
