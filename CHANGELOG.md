@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.1] - 2026-12-30
+
+### Performance
+- **Hot-path speed restored without regressing import time** (`D-010`, PR #30):
+  - Lazy C-level `os.environ._data` dict lookup with pre-encoded keys/values in `termtint._detect` (falls back cleanly to `env.get(k)` if `os.environ` is replaced or lacks `_data`/`encodekey`/`encodevalue`), keeping live 9-variable env invalidation.
+  - Exact-key fast paths in `colored()`, `styled()`, `_render_ansi()`, `_print_color()`, `print_rgb()`, and `print_256()` (no `["0"]` allocation or generator sums).
+  - Precomputed immutable `Style._prefix` in `__slots__` with a fast path in `Style.apply()`.
+  - Measured (10x alternating fresh venvs, Windows Python `3.12.10`, `0` added stdlib modules):
+    - `colored('x', 'green')`: `10.433 µs` → **`0.900 µs`** (`-16.1%` vs `v1.1.0` `1.073 µs`).
+    - `styled('x', color='green')`: `11.139 µs` → **`0.873 µs`** (vs `v1.1.0` `1.966 µs`).
+    - `Style('green', style='bold').apply('x')`: `11.935 µs` → **`0.749 µs`** (vs `v1.1.0` `2.769 µs`).
+    - `print_green('x')` redirected: `17.216 µs` → **`1.778 µs`** (vs `v1.1.0` `2.487 µs`).
+    - `should_color()`: `8.746 µs` → **`0.568 µs`** (vs `v1.1.0` `0.165 µs`, which skipped env re-checks).
+    - Import median: **`9.39 ms`** (min `4.74 ms`, `+1.7%` vs `v2.0.0` `9.23 ms`).
+
+### Changed
+- Added steady-state AUTO-mode latency benchmarks to `benchmarks/benchmark.py` and generated them from `docs/metrics.json` into `docs/performance.md`, `README.md`, and the static docs site.
+- Upgraded `actions/configure-pages` (`v6.0.0`), `actions/upload-pages-artifact` (`v5.0.1`), and `actions/deploy-pages` (`v5.0.1`) in `pages.yml` (PR #26).
+- Added `workflow_dispatch` (including macOS `3.11`/`3.14`) to `ci.yml` (PR #29).
+
+---
+
 ## [2.0.0] - 2026-12-30
 
 ### Highlights

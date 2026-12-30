@@ -15,12 +15,20 @@
 - Dependabot PRs #17 and #18 closed (version mismatch between `init` and `analyze`); `codeql.yml` bumped together to `v4.39.7` and `dependabot.yml` switched to monthly + grouped `github-actions`.
 - Architecture audit and hardening PR ([#25](https://github.com/hasheramin5-cyber/TermTint/pull/25), merged): removed startup stdlib imports (`0` added over `python -c pass`), hardened `ansi_to_html()`, reconciled budgets and generated metrics from `docs/metrics.json`, moved macOS CI to `pull_request` + weekly schedule, removed `release` trigger from `pages.yml`.
 - README and CuRust-style website PR ([#27](https://github.com/hasheramin5-cyber/TermTint/pull/27), merged): 2 verified badge rows, `<= 6` `##` headings, verified `colorama 0.4.6` / `termcolor 3.4.0` comparison, monochrome site with `colors.html` (all 16 colors fg/bg, 8 styles, 5 roles, 256-color grid, true-color gradient), `SITE_BUDGET_BYTES = 64,000`.
-- Stable release `2.0.0` (in progress): all 6 gates passed — see [`docs/AUDIT-2.0.0.md`](AUDIT-2.0.0.md).
+- Stable release `2.0.0` (done): [#28](https://github.com/hasheramin5-cyber/TermTint/pull/28) / [v2.0.0](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0) — all 6 gates passed, see [`docs/AUDIT-2.0.0.md`](AUDIT-2.0.0.md).
 - Branch `1.x` (`origin/1.x`) created at tag `v1.1.0` (`7a8c4af4ac7ed56fb898cedba5b23474fea54d69`) via GitHub Git Refs API after direct push hit GH007 email privacy (`D-009`).
+
+## Post-2.0.0 Maintenance & Performance (`v2.0.1`)
+
+- Task 1 (Dependabot PR [#26](https://github.com/hasheramin5-cyber/TermTint/pull/26), merged): verified upstream SHAs for `configure-pages v6.0.0`, `upload-pages-artifact v5.0.1`, `deploy-pages v5.0.1`; `Deploy GitHub Pages` run `52678443287` succeeded in 21s.
+- Task 2 (`codeql.yml` SHA check, verified): `github/codeql-action` tag `v4.39.7` (`faf3e3d...`) dereferences to `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`, matching both `init` and `analyze`.
+- Task 3 (macOS on `main`): PR [#29](https://github.com/hasheramin5-cyber/TermTint/pull/29) added `workflow_dispatch` (14/14 green). Dispatched `ci.yml` on `main` (`52680326430`): **12/12 green**, including `macos-latest, Python 3.11` (36s) and `3.14` (39s).
+- Task 4 (Hot-path perf PR [#30](https://github.com/hasheramin5-cyber/TermTint/pull/30), merged): restored hot-path speed (`colored` `10.433` → `0.900 µs`, `styled` `11.139` → `0.873 µs`, `Style.apply` `11.935` → `0.749 µs`, `should_color` `8.746` → `0.568 µs`, import median `9.39 ms`, `0` added stdlib) — see `D-010`. 14/14 checks green.
+- Task 5 (`v2.0.1` release): in progress.
 
 ## Budget Snapshot
 
-- Current measured (30x alternating fresh venvs vs v1.1.0): import median `9.23 ms` (`min 4.94 ms`) vs v1.1.0 `44.65 ms` (`min 29.07 ms`), `0` added stdlib modules, wheel `35,404 B`, sdist `57,045 B`.
+- Current measured (10x alternating fresh venvs vs v1.1.0): import median `9.39 ms` (`min 4.74 ms`) vs v1.1.0 `17.43 ms` (`min 14.70 ms`), `colored()` median `0.900 µs` vs v1.1.0 `1.073 µs`, `0` added stdlib modules.
 - Source of truth: `docs/metrics.json`, synced by `tools/gen_docs.py` and enforced by `tools/check_budgets.py`.
 
 ## Pending follow-ups

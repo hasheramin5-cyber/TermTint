@@ -49,8 +49,8 @@
       "print_green_redir_median": 1.778
     }
   },
-  "wheel_bytes": 37982,
-  "sdist_bytes": 61446,
+  "wheel_bytes": 38139,
+  "sdist_bytes": 61694,
   "tests_passed": 228,
   "tests_skipped": 1,
   "coverage_pct": 99.31,
