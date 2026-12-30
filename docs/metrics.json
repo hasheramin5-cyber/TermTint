@@ -17,7 +17,7 @@
   "delta_median_pct": -79.3,
   "wheel_bytes": 35404,
   "sdist_bytes": 57045,
-  "tests_passed": 226,
+  "tests_passed": 227,
   "tests_skipped": 1,
   "coverage_pct": 99.31,
   "optional_line_cap": 200,

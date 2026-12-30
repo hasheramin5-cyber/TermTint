@@ -13,7 +13,8 @@
 ## Post-RC Audit & Hardening
 
 - Dependabot PRs #17 and #18 closed (version mismatch between `init` and `analyze`); `codeql.yml` bumped together to `v4.39.7` and `dependabot.yml` switched to monthly + grouped `github-actions`.
-- Architecture audit and hardening PR (in progress): removed startup stdlib imports (`0` added over `python -c pass`), hardened `ansi_to_html()`, reconciled budgets and generated metrics from `docs/metrics.json`, moved macOS CI to `pull_request` + weekly schedule, removed `release` trigger from `pages.yml`.
+- Architecture audit and hardening PR ([#25](https://github.com/hasheramin5-cyber/TermTint/pull/25), merged): removed startup stdlib imports (`0` added over `python -c pass`), hardened `ansi_to_html()`, reconciled budgets and generated metrics from `docs/metrics.json`, moved macOS CI to `pull_request` + weekly schedule, removed `release` trigger from `pages.yml`.
+- README and CuRust-style website PR (in progress): 2 verified badge rows, `<= 6` `##` headings, verified `colorama 0.4.6` / `termcolor 3.4.0` comparison, monochrome site with `colors.html` (all 16 colors fg/bg, 8 styles, 5 roles, 256-color grid, true-color gradient), `SITE_BUDGET_BYTES = 64,000`.
 - Branch `1.x` (`origin/1.x`) created at tag `v1.1.0` (`7a8c4af4ac7ed56fb898cedba5b23474fea54d69`) via GitHub Git Refs API after direct push hit GH007 email privacy (`D-009`).
 
 ## Budget Snapshot
