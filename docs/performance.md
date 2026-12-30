@@ -9,8 +9,8 @@ Single source of truth: [`docs/metrics.json`](metrics.json) (synced automaticall
 |:-------|-------:|--------------:|
 | Import time median (30x, 3.12.10 (win32)) | 44.65 ms (min 29.07) | 9.23 ms (min 4.94, -79.3%) |
 | Stdlib modules added over `python -c pass` | 25 | 0 |
-| Wheel size | — | 35,404 B (34.6 KB) |
-| Sdist size | — | 57,045 B (55.7 KB) |
+| Wheel size | — | 36,566 B (35.7 KB) |
+| Sdist size | — | 59,752 B (58.4 KB) |
 | Tests / coverage | — | 227 passed, 1 skipped / 99.31% |
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->
