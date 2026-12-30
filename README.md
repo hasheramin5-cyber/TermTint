@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/hasheramin5-cyber/TermTint/actions/workflows/ci.yml/badge.svg)](https://github.com/hasheramin5-cyber/TermTint/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/hasheramin5-cyber/TermTint/actions/workflows/codeql.yml/badge.svg)](https://github.com/hasheramin5-cyber/TermTint/actions/workflows/codeql.yml)
-[![PyPI version](https://img.shields.io/pypi/v/termtint.svg?include_prereleases)](https://pypi.org/project/termtint/)
+[![PyPI version](https://img.shields.io/pypi/v/termtint.svg)](https://pypi.org/project/termtint/)
 [![Python versions](https://img.shields.io/pypi/pyversions/termtint.svg)](https://pypi.org/project/termtint/)
 [![Downloads](https://img.shields.io/pypi/dm/termtint.svg)](https://pypi.org/project/termtint/)
 [![License](https://img.shields.io/pypi/l/termtint.svg)](LICENSE)
@@ -92,8 +92,8 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 |:-------|-------:|--------------:|
 | Import time median (30x, 3.12.10 (win32)) | 44.65 ms (min 29.07) | 9.23 ms (min 4.94, -79.3%) |
 | Stdlib modules added over `python -c pass` | 25 | 0 |
-| Wheel size | — | 35,404 B (34.6 KB) |
-| Sdist size | — | 57,045 B (55.7 KB) |
+| Wheel size | — | 36,566 B (35.7 KB) |
+| Sdist size | — | 59,752 B (58.4 KB) |
 | Tests / coverage | — | 227 passed, 1 skipped / 99.31% |
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->

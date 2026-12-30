@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0] - 2026-12-30
+
+### Highlights
+- **Zero added startup stdlib imports**: Removed top-level `typing`, `enum`, `re`, `functools`, and `collections.abc` imports from the core package (`25` → `0` added stdlib modules over `python -c pass`), cutting median fresh-venv import time from `44.65 ms` to `9.23 ms` (`-79.3%`) on Windows Python `3.12.10`.
+- **Minimum Python 3.11** (`requires-python = ">=3.11"`), strict `mypy`, `ruff`, and `>= 95%` test coverage enforced across Linux/Windows `3.11`–`3.14` and macOS `3.11`/`3.14` PR CI.
+- **7 optional lazy modules** (`<= 200` lines each, never loaded by `import termtint`): `termtint.ansi` (with HTML-escaped `ansi_to_html()`), `termtint.stream`, `termtint.cursor`, `termtint.progress`, `termtint.logging` (structured fields & JSON), `termtint.themegen` (WCAG contrast), and `termtint.agent`.
+- **Detection & thread safety**: Fixed env-keyed auto-detection cache, explicit `FORCE_COLOR=0` / `CLICOLOR=0` handling, and thread-safe global theme and colour-state toggles.
+- **Docs & static site**: CuRust-style `README.md`, single-source-of-truth metrics (`docs/metrics.json` + `tools/gen_docs.py`), and strictly black-and-white static docs site with live `colors.html` reference (`SITE_BUDGET_BYTES = 64,000`).
+- **Maintenance & security**: CodeQL `v4.39.7`, pinned action SHAs, monthly grouped Dependabot updates, Hypothesis fuzz tests, `docs/security.md`, and `origin/1.x` branch at `v1.1.0`.
+
+See [`docs/AUDIT-2.0.0.md`](docs/AUDIT-2.0.0.md) for the release gate audit and [`docs/migrating_to_v2.md`](docs/migrating_to_v2.md) for migration notes.
+
+---
+
 ## [2.0.0rc1] - 2026-12-29
 
 ### Changed
