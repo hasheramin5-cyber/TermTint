@@ -2,24 +2,23 @@
 
 import os
 import sys
-from enum import Enum, auto
-from typing import TextIO
 
-if sys.platform == "win32":
-    from termtint._windows import enable_vt_mode
-else:
 
-    def enable_vt_mode() -> bool:
-        """No-op fallback on non-Windows platforms."""
+def enable_vt_mode() -> bool:
+    """Enable Virtual Terminal processing lazily on Windows consoles."""
+    if sys.platform != "win32":
         return False
+    from termtint._windows import enable_vt_mode as _win_enable_vt_mode
+
+    return _win_enable_vt_mode()
 
 
-class ColorState(Enum):
-    """Enumeration for explicit color configuration state."""
+class ColorState:
+    """Enumeration-style constants for explicit color configuration state."""
 
-    AUTO = auto()
-    ENABLED = auto()
-    DISABLED = auto()
+    AUTO = 0
+    ENABLED = 1
+    DISABLED = 2
 
 
 _ENV_KEYS = (
@@ -34,8 +33,8 @@ _ENV_KEYS = (
     "ConEmuANSI",
 )
 
-_current_state: ColorState = ColorState.AUTO
-_cached_auto: tuple[TextIO, tuple[str | None, ...], bool] | None = None
+_current_state: int = ColorState.AUTO
+_cached_auto: tuple[object, tuple[str | None, ...], bool] | None = None
 
 
 def _env_snapshot() -> tuple[str | None, ...]:
@@ -44,22 +43,22 @@ def _env_snapshot() -> tuple[str | None, ...]:
     return tuple(env.get(k) for k in _ENV_KEYS)
 
 
-def set_color_state(state: ColorState) -> None:
+def set_color_state(state: int) -> None:
     """Set explicit color state.
 
     Args:
-        state: The ColorState to set (AUTO, ENABLED, or DISABLED).
+        state: The ColorState constant to set (AUTO, ENABLED, or DISABLED).
     """
     global _current_state, _cached_auto
     _current_state = state
     _cached_auto = None
 
 
-def get_color_state() -> ColorState:
+def get_color_state() -> int:
     """Get current color state.
 
     Returns:
-        ColorState: Current color configuration.
+        int: Current ColorState constant.
     """
     return _current_state
 
@@ -69,7 +68,7 @@ def reset_color_state() -> None:
     set_color_state(ColorState.AUTO)
 
 
-def should_color(stream: TextIO | None = None) -> bool:
+def should_color(stream: object = None) -> bool:
     """Determine whether color output should be enabled.
 
     Args:
@@ -99,11 +98,11 @@ def should_color(stream: TextIO | None = None) -> bool:
     return _detect_color_support(target_stream)
 
 
-def _detect_color_support(stream: TextIO) -> bool:
+def _detect_color_support(stream: object) -> bool:
     """Perform actual environment and terminal detection.
 
     Args:
-        stream: TextIO stream to inspect for TTY support.
+        stream: File-like stream to inspect for TTY support.
 
     Returns:
         bool: True if terminal supports color output, False otherwise.
@@ -125,7 +124,8 @@ def _detect_color_support(stream: TextIO) -> bool:
 
     # 3. Check stream TTY capability
     try:
-        if not hasattr(stream, "isatty") or not stream.isatty():
+        isatty = getattr(stream, "isatty", None)
+        if not callable(isatty) or not isatty():
             return False
     except Exception:
         return False
@@ -147,7 +147,7 @@ def _detect_color_support(stream: TextIO) -> bool:
     return True
 
 
-def supports_color(stream: TextIO | None = None) -> bool:
+def supports_color(stream: object = None) -> bool:
     """Determine whether the terminal or stream supports color output.
 
     Args:
@@ -159,7 +159,7 @@ def supports_color(stream: TextIO | None = None) -> bool:
     return should_color(stream=stream)
 
 
-def supports_256color(stream: TextIO | None = None) -> bool:
+def supports_256color(stream: object = None) -> bool:
     """Determine whether the terminal or stream supports 256-color ANSI output.
 
     Args:
@@ -200,7 +200,7 @@ def supports_256color(stream: TextIO | None = None) -> bool:
     return False
 
 
-def supports_truecolor(stream: TextIO | None = None) -> bool:
+def supports_truecolor(stream: object = None) -> bool:
     """Determine whether the terminal or stream supports 24-bit True Color (RGB).
 
     Args:

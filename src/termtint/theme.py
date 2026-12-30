@@ -1,7 +1,6 @@
 """Theme support and semantic styling for TermTint."""
 
 import sys
-from typing import Any, TextIO
 
 from termtint.core import (
     _normalize_styles,
@@ -15,6 +14,7 @@ from termtint.core import (
     _validate_color_name,
     _validate_rgb,
 )
+from termtint.style import Style
 
 ALLOWED_ROLE_KEYS = {
     "color",
@@ -27,7 +27,7 @@ ALLOWED_ROLE_KEYS = {
 }
 
 
-def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
+def _validate_role_definition(role: str, definition: object) -> dict[str, object]:
     """Validate a theme role definition dictionary.
 
     Args:
@@ -35,7 +35,7 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
         definition: Dict containing styling specifications.
 
     Returns:
-        dict[str, Any]: Validated role definition copy.
+        dict[str, object]: Validated role definition copy.
 
     Raises:
         TypeError: If role or definition types are invalid.
@@ -87,7 +87,7 @@ def _validate_role_definition(role: str, definition: Any) -> dict[str, Any]:
             "'bg', 'bg_rgb', or 'bg_color256'."
         )
 
-    validated: dict[str, Any] = {}
+    validated: dict[str, object] = {}
 
     if "color" in definition and definition["color"] is not None:
         color_val = definition["color"]
@@ -145,8 +145,8 @@ class Theme:
 
     def __init__(
         self,
-        roles: dict[str, Any] | None = None,
-        **kwargs: Any,
+        roles: dict[str, object] | None = None,
+        **kwargs: object,
     ) -> None:
         """Initialize a new Theme with validated semantic roles.
 
@@ -158,9 +158,9 @@ class Theme:
             TypeError: If roles is not a dictionary or contains invalid types.
             ValueError: If role definitions contain invalid properties.
         """
-        self._roles: dict[str, dict[str, Any]] = {}
+        self._roles: dict[str, dict[str, object]] = {}
 
-        all_definitions: dict[str, Any] = {}
+        all_definitions: dict[str, object] = {}
         if roles is not None:
             if isinstance(roles, bool) or not isinstance(roles, dict):
                 tname = type(roles).__name__
@@ -175,14 +175,14 @@ class Theme:
                 role_name, role_def
             )
 
-    def get_role(self, role: str) -> dict[str, Any]:
+    def get_role(self, role: str) -> dict[str, object]:
         """Retrieve the definition for a given role.
 
         Args:
             role: Name of the semantic role.
 
         Returns:
-            dict[str, Any]: Copy of the role definition dictionary.
+            dict[str, object]: Copy of the role definition dictionary.
 
         Raises:
             KeyError: If role is not defined in this theme.
@@ -194,7 +194,7 @@ class Theme:
             )
         return dict(self._roles[role])
 
-    def get_style(self, role: str) -> Any:
+    def get_style(self, role: str) -> Style:
         """Retrieve a reusable Style instance for a registered role.
 
         Args:
@@ -206,24 +206,22 @@ class Theme:
         Raises:
             KeyError: If role is not defined in this theme.
         """
-        from termtint.style import Style
-
         role_def = self.get_role(role)
         return Style(
-            color=role_def.get("color"),
-            style=role_def.get("style"),
-            rgb=role_def.get("rgb"),
-            color256=role_def.get("color256"),
-            bg=role_def.get("bg"),
-            bg_rgb=role_def.get("bg_rgb"),
-            bg_color256=role_def.get("bg_color256"),
+            color=role_def.get("color"),  # type: ignore[arg-type]
+            style=role_def.get("style"),  # type: ignore[arg-type]
+            rgb=role_def.get("rgb"),  # type: ignore[arg-type]
+            color256=role_def.get("color256"),  # type: ignore[arg-type]
+            bg=role_def.get("bg"),  # type: ignore[arg-type]
+            bg_rgb=role_def.get("bg_rgb"),  # type: ignore[arg-type]
+            bg_color256=role_def.get("bg_color256"),  # type: ignore[arg-type]
         )
 
     def styled(
         self,
-        text: Any,
+        text: object,
         role: str,
-        stream: TextIO | None = None,
+        stream: object = None,
     ) -> str:
         """Format text according to a semantic role in this theme.
 
@@ -241,12 +239,12 @@ class Theme:
         role_def = self.get_role(role)
 
         color_code, bg_code = _resolve_color_and_bg(
-            color=role_def.get("color"),
-            rgb=role_def.get("rgb"),
-            color256=role_def.get("color256"),
-            bg=role_def.get("bg"),
-            bg_rgb=role_def.get("bg_rgb"),
-            bg_color256=role_def.get("bg_color256"),
+            color=role_def.get("color"),  # type: ignore[arg-type]
+            rgb=role_def.get("rgb"),  # type: ignore[arg-type]
+            color256=role_def.get("color256"),  # type: ignore[arg-type]
+            bg=role_def.get("bg"),  # type: ignore[arg-type]
+            bg_rgb=role_def.get("bg_rgb"),  # type: ignore[arg-type]
+            bg_color256=role_def.get("bg_color256"),  # type: ignore[arg-type]
             fallback=False,
             stream=stream,
         )
@@ -266,9 +264,9 @@ class Theme:
 
     def print(
         self,
-        *values: Any,
+        *values: object,
         role: str | None = None,
-        file: TextIO | None = None,
+        file: object = None,
         sep: str = " ",
         end: str = "\n",
         flush: bool = False,
@@ -314,12 +312,14 @@ class Theme:
         target = file if file is not None else sys.stdout
         text = sep.join(str(v) for v in text_values)
         output = self.styled(text, role=resolved_role, stream=target)
-        print(output, end=end, file=target, flush=flush)
+        getattr(target, "write")(output + end)
+        if flush:
+            getattr(target, "flush")()
 
     def extend(
         self,
-        roles: dict[str, dict[str, Any]] | None = None,
-        **kwargs: dict[str, Any],
+        roles: dict[str, dict[str, object]] | None = None,
+        **kwargs: dict[str, object],
     ) -> "Theme":
         """Create a new Theme combining this theme's roles with additional roles.
 
@@ -332,7 +332,7 @@ class Theme:
         Returns:
             Theme: A new Theme instance.
         """
-        merged_roles = {k: dict(v) for k, v in self._roles.items()}
+        merged_roles: dict[str, object] = {k: dict(v) for k, v in self._roles.items()}
         if roles is not None:
             if isinstance(roles, bool) or not isinstance(roles, dict):
                 tname = type(roles).__name__
@@ -343,7 +343,7 @@ class Theme:
         merged_roles.update(kwargs)
         return Theme(merged_roles)
 
-    def __getitem__(self, role: str) -> dict[str, Any]:
+    def __getitem__(self, role: str) -> dict[str, object]:
         return self.get_role(role)
 
     def __contains__(self, role: str) -> bool:
@@ -355,7 +355,7 @@ class Theme:
     def __repr__(self) -> str:
         return f"Theme({self._roles!r})"
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, Theme):
             return self._roles == other._roles
         return False

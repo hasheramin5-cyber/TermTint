@@ -1,8 +1,6 @@
 """Reusable and composable Style object for TermTint."""
 
 import sys
-from collections.abc import Sequence
-from typing import Any, TextIO
 
 from termtint._detect import supports_256color, supports_truecolor
 from termtint.core import (
@@ -37,7 +35,7 @@ class Style:
     def __init__(
         self,
         color: str | None = None,
-        style: str | Sequence[str] | None = None,
+        style: str | list[str] | tuple[str, ...] | set[str] | None = None,
         rgb: tuple[int, int, int] | None = None,
         color256: int | None = None,
         theme: str | None = None,
@@ -219,15 +217,15 @@ class Style:
 
     def _clone(
         self,
-        color: Any = ...,
-        style: Any = ...,
-        rgb: Any = ...,
-        color256: Any = ...,
-        theme: Any = ...,
-        fallback: Any = ...,
-        bg: Any = ...,
-        bg_rgb: Any = ...,
-        bg_color256: Any = ...,
+        color: object = ...,
+        style: object = ...,
+        rgb: object = ...,
+        color256: object = ...,
+        theme: object = ...,
+        fallback: object = ...,
+        bg: object = ...,
+        bg_rgb: object = ...,
+        bg_color256: object = ...,
     ) -> "Style":
         """Internal helper to create a modified clone."""
         new_color = self._color if color is ... else color
@@ -240,15 +238,15 @@ class Style:
         new_bg_rgb = self._bg_rgb if bg_rgb is ... else bg_rgb
         new_bg_color256 = self._bg_color256 if bg_color256 is ... else bg_color256
         return Style(
-            color=new_color,
-            style=new_style,
-            rgb=new_rgb,
-            color256=new_color256,
-            theme=new_theme,
-            fallback=new_fallback,
-            bg=new_bg,
-            bg_rgb=new_bg_rgb,
-            bg_color256=new_bg_color256,
+            color=new_color,  # type: ignore[arg-type]
+            style=new_style,  # type: ignore[arg-type]
+            rgb=new_rgb,  # type: ignore[arg-type]
+            color256=new_color256,  # type: ignore[arg-type]
+            theme=new_theme,  # type: ignore[arg-type]
+            fallback=new_fallback,  # type: ignore[arg-type]
+            bg=new_bg,  # type: ignore[arg-type]
+            bg_rgb=new_bg_rgb,  # type: ignore[arg-type]
+            bg_color256=new_bg_color256,  # type: ignore[arg-type]
         )
 
     def bold(self) -> "Style":
@@ -318,7 +316,7 @@ class Style:
         return self._clone(bg=None, bg_rgb=None, bg_color256=bg_color256, theme=None)
 
     def with_style(
-        self, style: str | Sequence[str] | None
+        self, style: str | list[str] | tuple[str, ...] | set[str] | None
     ) -> "Style":
         """Return a new Style with the specified styles."""
         return self._clone(style=style)
@@ -339,9 +337,9 @@ class Style:
         """Return a new Style with the specified fallback behavior."""
         return self._clone(fallback=fallback)
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, object]:
         """Convert style attributes to a role definition dictionary."""
-        d: dict[str, Any] = {}
+        d: dict[str, object] = {}
         if self._color is not None:
             d["color"] = self._color
         elif self._rgb is not None:
@@ -362,7 +360,7 @@ class Style:
 
     @classmethod
     def from_role(
-        cls, role: str, theme: Any | None = None
+        cls, role: str, theme: object = None
     ) -> "Style":
         """Create a Style instance from a registered theme role.
 
@@ -383,7 +381,7 @@ class Style:
         result: Style = theme.get_style(role)
         return result
 
-    def apply(self, text: Any, stream: TextIO | None = None) -> str:
+    def apply(self, text: object, stream: object = None) -> str:
         """Apply this style to text, returning an ANSI string or plain text.
 
         Args:
@@ -400,19 +398,19 @@ class Style:
             role_def = active_theme.get_role(self._theme)
 
             color_code, bg_code = _resolve_color_and_bg(
-                color=role_def.get("color"),
-                rgb=role_def.get("rgb"),
-                color256=role_def.get("color256"),
-                bg=role_def.get("bg"),
-                bg_rgb=role_def.get("bg_rgb"),
-                bg_color256=role_def.get("bg_color256"),
+                color=role_def.get("color"),  # type: ignore[arg-type]
+                rgb=role_def.get("rgb"),  # type: ignore[arg-type]
+                color256=role_def.get("color256"),  # type: ignore[arg-type]
+                bg=role_def.get("bg"),  # type: ignore[arg-type]
+                bg_rgb=role_def.get("bg_rgb"),  # type: ignore[arg-type]
+                bg_color256=role_def.get("bg_color256"),  # type: ignore[arg-type]
                 fallback=self._fallback,
                 stream=stream,
                 truecolor_check=supports_truecolor,
                 color256_check=supports_256color,
             )
 
-            all_styles: list[Any] = []
+            all_styles: list[object] = []
             if "style" in role_def:
                 rs = role_def["style"]
                 if isinstance(rs, (list, tuple, set)):
@@ -453,10 +451,10 @@ class Style:
 
     def print(
         self,
-        *values: Any,
+        *values: object,
         sep: str = " ",
         end: str = "\n",
-        file: TextIO | None = None,
+        file: object = None,
         flush: bool = False,
     ) -> None:
         """Print styled values directly to a stream.
@@ -469,19 +467,20 @@ class Style:
             flush: Whether to forcibly flush the stream.
         """
         target_file = file if file is not None else sys.stdout
+        write = getattr(target_file, "write")
         if not values:
-            target_file.write(end)
+            write(end)
         else:
             formatted = [self.apply(v, stream=target_file) for v in values]
-            target_file.write(sep.join(formatted) + end)
+            write(sep.join(formatted) + end)
         if flush:
-            target_file.flush()
+            getattr(target_file, "flush")()
 
-    def __call__(self, text: Any, stream: TextIO | None = None) -> str:
+    def __call__(self, text: object, stream: object = None) -> str:
         """Allow calling the Style instance directly like a function."""
         return self.apply(text, stream=stream)
 
-    def __add__(self, other: Any) -> "Style":
+    def __add__(self, other: object) -> "Style":
         """Combine two styles together into a new Style instance."""
         if not isinstance(other, Style):
             return NotImplemented
@@ -586,7 +585,7 @@ class Style:
             parts.append("fallback=True")
         return f"Style({', '.join(parts)})"
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, Style):
             return False
         return (

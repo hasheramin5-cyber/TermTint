@@ -1,10 +1,6 @@
 """Core text coloring and styling implementation for TermTint."""
 
-import functools
-import re
 import sys
-from collections.abc import Sequence
-from typing import Any, TextIO
 
 from termtint._detect import (
     ColorState,
@@ -68,13 +64,12 @@ STYLES: dict[str, str] = {
 
 RESET_CODE: str = "\033[0m"
 
-ANSI_ESCAPE_RE: re.Pattern[str] = re.compile(
-    r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\].*?(?:\x1b\\|\x07)|[@-Z\\-_])"
-)
+_ANSI_ESCAPE_RE: object = None
+_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
-HEX_COLOR_RE: re.Pattern[str] = re.compile(
-    r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-)
+_RGB_ANSI_CACHE: dict[tuple[int, int, int], str] = {}
+_RGB_256_CACHE: dict[tuple[int, int, int], int] = {}
+_C256_ANSI_CACHE: dict[int, str] = {}
 
 _CUBE_STEPS: tuple[int, ...] = (0, 95, 135, 175, 215, 255)
 _STANDARD_ANSI_NAMES: tuple[str, ...] = (
@@ -89,11 +84,11 @@ _STANDARD_ANSI_NAMES: tuple[str, ...] = (
 )
 
 
-def _suggest_hint(value: str, candidates: Any) -> str:
+def _suggest_hint(value: str, candidates: object) -> str:
     """Return a 'Did you mean ...?' suffix using difflib lazily."""
     import difflib
 
-    matches = difflib.get_close_matches(value, candidates, n=1, cutoff=0.6)
+    matches = difflib.get_close_matches(value, list(candidates), n=1, cutoff=0.6)  # type: ignore[call-overload]
     if matches:
         return f" Did you mean '{matches[0]}'?"
     return ""
@@ -101,13 +96,17 @@ def _suggest_hint(value: str, candidates: Any) -> str:
 
 def _parse_hex_color(value: str, label: str = "hex color") -> tuple[int, int, int]:
     """Parse a '#rgb' or '#rrggbb' hex color string into an (r, g, b) tuple."""
-    if not HEX_COLOR_RE.match(value):
+    if (
+        len(value) not in (4, 7)
+        or not value.startswith("#")
+        or not all(ch in _HEX_DIGITS for ch in value[1:])
+    ):
         raise ValueError(
             f"Invalid {label} '{value}'. Expected '#rgb' or '#rrggbb' format."
         )
     digits = value[1:]
     if len(digits) == 3:
-        digits = "".join(ch * 2 for ch in digits)
+        digits = f"{digits[0]*2}{digits[1]*2}{digits[2]*2}"
     return (
         int(digits[0:2], 16),
         int(digits[2:4], 16),
@@ -115,8 +114,12 @@ def _parse_hex_color(value: str, label: str = "hex color") -> tuple[int, int, in
     )
 
 
-def strip_ansi(text: Any) -> str:
+def strip_ansi(text: object) -> str:
     """Remove ANSI escape sequences from text.
+
+    Example:
+        >>> strip_ansi("\\x1b[32mok\\x1b[0m")
+        'ok'
 
     Args:
         text: Any object or string containing ANSI escape codes.
@@ -124,10 +127,21 @@ def strip_ansi(text: Any) -> str:
     Returns:
         str: Plain string with all ANSI escape sequences removed.
     """
-    return ANSI_ESCAPE_RE.sub("", str(text))
+    text_str = text if isinstance(text, str) else str(text)
+    if "\x1b" not in text_str:
+        return text_str
+    global _ANSI_ESCAPE_RE
+    if _ANSI_ESCAPE_RE is None:
+        import re
+
+        _ANSI_ESCAPE_RE = re.compile(
+            r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\].*?(?:\x1b\\|\x07)|[@-Z\\-_])"
+        )
+    sub = getattr(_ANSI_ESCAPE_RE, "sub")
+    return str(sub("", text_str))
 
 
-def visible_len(text: Any) -> int:
+def visible_len(text: object) -> int:
     """Calculate the visible terminal display width of text excluding ANSI codes.
 
     Accounts for wide/fullwidth East Asian characters (width 2) and zero-width
@@ -165,7 +179,7 @@ def visible_len(text: Any) -> int:
 
 
 def _validate_color_name(
-    color: Any, context: str = "", type_label: str = "Named color"
+    color: object, context: str = "", type_label: str = "Named color"
 ) -> str:
     """Validate a named foreground color and return its lowercase name."""
     if isinstance(color, bool) or not isinstance(color, str):
@@ -183,7 +197,7 @@ def _validate_color_name(
 
 
 def _validate_bg_name(
-    bg: Any, context: str = "", type_label: str = "Named background color"
+    bg: object, context: str = "", type_label: str = "Named background color"
 ) -> str:
     """Validate a named background color and return its lowercase name."""
     if isinstance(bg, bool) or not isinstance(bg, str):
@@ -200,16 +214,19 @@ def _validate_bg_name(
     return bg_lower
 
 
-def _validate_rgb_values(rgb: Any, label: str = "RGB") -> tuple[int, int, int]:
+def _validate_rgb_values(rgb: object, label: str = "RGB") -> tuple[int, int, int]:
     """Validate an RGB sequence of 3 integers (0-255) and return (r, g, b)."""
     if isinstance(rgb, (bool, bytes, bytearray, str)):
         raise TypeError(
             f"{label} must be a tuple or list of 3 integers, got {type(rgb).__name__}."
         )
-    if not isinstance(rgb, Sequence):
-        raise TypeError(
-            f"{label} must be a sequence of 3 integers, got {type(rgb).__name__}."
-        )
+    if not isinstance(rgb, (tuple, list)):
+        from collections.abc import Sequence
+
+        if not isinstance(rgb, Sequence):
+            raise TypeError(
+                f"{label} must be a sequence of 3 integers, got {type(rgb).__name__}."
+            )
 
     if len(rgb) != 3:
         raise ValueError(
@@ -236,7 +253,7 @@ def _validate_rgb_values(rgb: Any, label: str = "RGB") -> tuple[int, int, int]:
     return (int(r), int(g), int(b))
 
 
-def _validate_rgb(rgb: Any) -> str:
+def _validate_rgb(rgb: object) -> str:
     """Validate RGB tuple and return ANSI SGR color code string.
 
     Args:
@@ -253,7 +270,7 @@ def _validate_rgb(rgb: Any) -> str:
     return f"38;2;{r};{g};{b}"
 
 
-def _validate_color256(color256: Any) -> str:
+def _validate_color256(color256: object) -> str:
     """Validate 256-color index and return ANSI SGR color code string.
 
     Args:
@@ -279,7 +296,7 @@ def _validate_color256(color256: Any) -> str:
     return f"38;5;{color256}"
 
 
-def _validate_bg_rgb(bg_rgb: Any) -> str:
+def _validate_bg_rgb(bg_rgb: object) -> str:
     """Validate background RGB tuple and return ANSI SGR background color code string.
 
     Args:
@@ -296,7 +313,7 @@ def _validate_bg_rgb(bg_rgb: Any) -> str:
     return f"48;2;{r};{g};{b}"
 
 
-def _validate_bg_color256(bg_color256: Any) -> str:
+def _validate_bg_color256(bg_color256: object) -> str:
     """Validate 256-color background index and return ANSI SGR color code string.
 
     Args:
@@ -334,9 +351,12 @@ ANSI_COLOR_RGB: dict[str, tuple[int, int, int]] = {
 }
 
 
-@functools.lru_cache(maxsize=256)
 def _rgb_to_ansi_cached(r: int, g: int, b: int) -> str:
     """Pure cached mapping of validated (r, g, b) to closest ANSI color name."""
+    key = (r, g, b)
+    cached = _RGB_ANSI_CACHE.get(key)
+    if cached is not None:
+        return cached
     best_color = "white"
     best_dist = float("inf")
     for name, (cr, cg, cb) in ANSI_COLOR_RGB.items():
@@ -344,10 +364,13 @@ def _rgb_to_ansi_cached(r: int, g: int, b: int) -> str:
         if dist < best_dist:
             best_dist = dist
             best_color = name
+    if len(_RGB_ANSI_CACHE) >= 256:
+        _RGB_ANSI_CACHE.clear()
+    _RGB_ANSI_CACHE[key] = best_color
     return best_color
 
 
-def rgb_to_ansi(rgb: Any) -> str:
+def rgb_to_ansi(rgb: object) -> str:
     """Map an RGB color tuple to the closest standard named ANSI color.
 
     Args:
@@ -364,33 +387,42 @@ def rgb_to_ansi(rgb: Any) -> str:
     return _rgb_to_ansi_cached(r, g, b)
 
 
-@functools.lru_cache(maxsize=256)
 def _rgb_to_256_cached(r: int, g: int, b: int) -> int:
     """Pure cached mapping of validated (r, g, b) to closest 256-color index."""
+    key = (r, g, b)
+    cached = _RGB_256_CACHE.get(key)
+    if cached is not None:
+        return cached
     if r == g == b:
         if r < 8:
-            return 16
-        if r > 248:
-            return 231
-        return round(((r - 8) / 240) * 23) + 232
+            result = 16
+        elif r > 248:
+            result = 231
+        else:
+            result = round(((r - 8) / 240) * 23) + 232
+    else:
 
-    def _closest_step(val: int) -> int:
-        best_idx = 0
-        min_diff = 999
-        for idx, step in enumerate(_CUBE_STEPS):
-            diff = abs(val - step)
-            if diff < min_diff:
-                min_diff = diff
-                best_idx = idx
-        return best_idx
+        def _closest_step(val: int) -> int:
+            best_idx = 0
+            min_diff = 999
+            for idx, step in enumerate(_CUBE_STEPS):
+                diff = abs(val - step)
+                if diff < min_diff:
+                    min_diff = diff
+                    best_idx = idx
+            return best_idx
 
-    r_idx = _closest_step(r)
-    g_idx = _closest_step(g)
-    b_idx = _closest_step(b)
-    return 16 + (36 * r_idx) + (6 * g_idx) + b_idx
+        r_idx = _closest_step(r)
+        g_idx = _closest_step(g)
+        b_idx = _closest_step(b)
+        result = 16 + (36 * r_idx) + (6 * g_idx) + b_idx
+    if len(_RGB_256_CACHE) >= 256:
+        _RGB_256_CACHE.clear()
+    _RGB_256_CACHE[key] = result
+    return result
 
 
-def rgb_to_256(rgb: Any) -> int:
+def rgb_to_256(rgb: object) -> int:
     """Map an RGB color tuple to the closest 256-color ANSI code (0-255).
 
     Args:
@@ -407,28 +439,33 @@ def rgb_to_256(rgb: Any) -> int:
     return _rgb_to_256_cached(r, g, b)
 
 
-@functools.lru_cache(maxsize=256)
 def _color256_to_ansi_cached(c: int) -> str:
     """Pure cached mapping of validated 256-color index to ANSI color name."""
+    cached = _C256_ANSI_CACHE.get(c)
+    if cached is not None:
+        return cached
     if c < 8:
-        return _STANDARD_ANSI_NAMES[c]
-    if c < 16:
-        return _STANDARD_ANSI_NAMES[c - 8]
-
-    if c <= 231:
+        result = _STANDARD_ANSI_NAMES[c]
+    elif c < 16:
+        result = _STANDARD_ANSI_NAMES[c - 8]
+    elif c <= 231:
         idx = c - 16
         b_idx = idx % 6
         g_idx = (idx // 6) % 6
         r_idx = idx // 36
-        return _rgb_to_ansi_cached(
+        result = _rgb_to_ansi_cached(
             _CUBE_STEPS[r_idx], _CUBE_STEPS[g_idx], _CUBE_STEPS[b_idx]
         )
+    else:
+        gray = 8 + 10 * (c - 232)
+        result = "white" if gray >= 128 else "black"
+    if len(_C256_ANSI_CACHE) >= 256:
+        _C256_ANSI_CACHE.clear()
+    _C256_ANSI_CACHE[c] = result
+    return result
 
-    gray = 8 + 10 * (c - 232)
-    return "white" if gray >= 128 else "black"
 
-
-def color256_to_ansi(color256: Any) -> str:
+def color256_to_ansi(color256: object) -> str:
     """Map a 256-color ANSI index to the closest standard named ANSI color.
 
     Args:
@@ -445,7 +482,7 @@ def color256_to_ansi(color256: Any) -> str:
     return _color256_to_ansi_cached(int(color256))
 
 
-def _normalize_styles(style: Any) -> list[str]:
+def _normalize_styles(style: object) -> list[str]:
     """Normalize and validate style input into a list of ANSI style codes.
 
     Args:
@@ -521,13 +558,16 @@ def _resolve_color_and_bg(
     bg_rgb: tuple[int, int, int] | None = None,
     bg_color256: int | None = None,
     fallback: bool = False,
-    stream: TextIO | None = None,
-    truecolor_check: Any = None,
-    color256_check: Any = None,
+    stream: object = None,
+    truecolor_check: object = None,
+    color256_check: object = None,
 ) -> tuple[str | None, str | None]:
     """Resolve foreground and background ANSI codes with optional fallback."""
     has_truecolor = supports_truecolor if truecolor_check is None else truecolor_check
     has_256color = supports_256color if color256_check is None else color256_check
+
+    def _cap(fn: object) -> bool:
+        return bool(fn(stream))  # type: ignore[operator]
 
     color_code: str | None = None
     if color is not None:
@@ -537,15 +577,15 @@ def _resolve_color_and_bg(
         else:
             color_code = COLORS[_validate_color_name(color)]
     if rgb is not None:
-        if fallback and not has_truecolor(stream):
-            if has_256color(stream):
+        if fallback and not _cap(has_truecolor):
+            if _cap(has_256color):
                 color_code = _validate_color256(rgb_to_256(rgb))
             else:
                 color_code = COLORS[rgb_to_ansi(rgb)]
         else:
             color_code = _validate_rgb(rgb)
     elif color256 is not None:
-        if fallback and not has_256color(stream):
+        if fallback and not _cap(has_256color):
             color_code = COLORS[color256_to_ansi(color256)]
         else:
             color_code = _validate_color256(color256)
@@ -558,15 +598,15 @@ def _resolve_color_and_bg(
         else:
             bg_code = BG_COLORS[_validate_bg_name(bg)]
     if bg_rgb is not None:
-        if fallback and not has_truecolor(stream):
-            if has_256color(stream):
+        if fallback and not _cap(has_truecolor):
+            if _cap(has_256color):
                 bg_code = _validate_bg_color256(rgb_to_256(bg_rgb))
             else:
                 bg_code = BG_COLORS[rgb_to_ansi(bg_rgb)]
         else:
             bg_code = _validate_bg_rgb(bg_rgb)
     elif bg_color256 is not None:
-        if fallback and not has_256color(stream):
+        if fallback and not _cap(has_256color):
             bg_code = BG_COLORS[color256_to_ansi(bg_color256)]
         else:
             bg_code = _validate_bg_color256(bg_color256)
@@ -575,11 +615,11 @@ def _resolve_color_and_bg(
 
 
 def _render_ansi(
-    text: Any,
+    text: object,
     color_code: str | None = None,
     style_codes: list[str] | None = None,
     bg_code: str | None = None,
-    stream: TextIO | None = None,
+    stream: object = None,
 ) -> str:
     """Render text with ANSI escape codes for color, background, and styles.
 
@@ -624,12 +664,12 @@ def _render_ansi(
 
 
 def colored(
-    text: Any,
+    text: object,
     color: str | None = None,
     style: str | None = None,
     rgb: tuple[int, int, int] | None = None,
     color256: int | None = None,
-    stream: TextIO | None = None,
+    stream: object = None,
     bg: str | None = None,
     bg_rgb: tuple[int, int, int] | None = None,
     bg_color256: int | None = None,
@@ -722,14 +762,14 @@ def colored(
 
 
 def styled(
-    text: Any,
+    text: object,
     color: str | None = None,
-    style: str | Sequence[str] | None = None,
+    style: str | list[str] | tuple[str, ...] | set[str] | None = None,
     rgb: tuple[int, int, int] | None = None,
     color256: int | None = None,
     theme: str | None = None,
-    fallback: bool | TextIO = False,
-    stream: TextIO | None = None,
+    fallback: object = False,
+    stream: object = None,
     bg: str | None = None,
     bg_rgb: tuple[int, int, int] | None = None,
     bg_color256: int | None = None,
@@ -784,17 +824,17 @@ def styled(
         role_def = active_theme.get_role(theme)
 
         color_code, bg_code = _resolve_color_and_bg(
-            color=role_def.get("color"),
-            rgb=role_def.get("rgb"),
-            color256=role_def.get("color256"),
-            bg=role_def.get("bg"),
-            bg_rgb=role_def.get("bg_rgb"),
-            bg_color256=role_def.get("bg_color256"),
+            color=role_def.get("color"),  # type: ignore[arg-type]
+            rgb=role_def.get("rgb"),  # type: ignore[arg-type]
+            color256=role_def.get("color256"),  # type: ignore[arg-type]
+            bg=role_def.get("bg"),  # type: ignore[arg-type]
+            bg_rgb=role_def.get("bg_rgb"),  # type: ignore[arg-type]
+            bg_color256=role_def.get("bg_color256"),  # type: ignore[arg-type]
             fallback=use_fallback,
             stream=stream,
         )
 
-        all_styles: list[Any] = []
+        all_styles: list[object] = []
         if "style" in role_def:
             role_style = role_def["style"]
             if isinstance(role_style, (list, tuple, set)):
@@ -859,7 +899,7 @@ def disable_color() -> None:
     set_color_state(ColorState.DISABLED)
 
 
-def is_color_enabled(stream: TextIO | None = None) -> bool:
+def is_color_enabled(stream: object = None) -> bool:
     """Check whether colored output is currently enabled.
 
     Args:
@@ -876,32 +916,40 @@ def reset_color_state() -> None:
     _reset_state()
 
 
+def _write_output(output: str, end: str, target: object, flush: bool) -> None:
+    """Write ``output + end`` to ``target`` and optionally flush."""
+    write = getattr(target, "write")
+    write(output + end)
+    if flush:
+        getattr(target, "flush")()
+
+
 def _print_color(
     color: str,
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Internal helper to print colored values."""
     target = file if file is not None else sys.stdout
     text = sep.join(str(v) for v in values)
     output = colored(text, color=color, style=style, bg=bg, stream=target)
-    print(output, end=end, file=target, flush=flush)
+    _write_output(output, end, target, flush)
 
 
 def print_rgb(
     rgb: tuple[int, int, int],
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     bg_rgb: tuple[int, int, int] | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted with 24-bit True Color (RGB).
@@ -920,18 +968,18 @@ def print_rgb(
     target = file if file is not None else sys.stdout
     text = sep.join(str(v) for v in values)
     output = colored(text, rgb=rgb, style=style, bg=bg, bg_rgb=bg_rgb, stream=target)
-    print(output, end=end, file=target, flush=flush)
+    _write_output(output, end, target, flush)
 
 
 def print_256(
     color256: int,
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     bg_color256: int | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted with 256-color ANSI code.
@@ -957,16 +1005,16 @@ def print_256(
         bg_color256=bg_color256,
         stream=target,
     )
-    print(output, end=end, file=target, flush=flush)
+    _write_output(output, end, target, flush)
 
 
 def print_black(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in black."""
@@ -983,12 +1031,12 @@ def print_black(
 
 
 def print_red(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in red."""
@@ -1005,12 +1053,12 @@ def print_red(
 
 
 def print_green(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in green."""
@@ -1027,12 +1075,12 @@ def print_green(
 
 
 def print_yellow(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in yellow."""
@@ -1049,12 +1097,12 @@ def print_yellow(
 
 
 def print_blue(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in blue."""
@@ -1071,12 +1119,12 @@ def print_blue(
 
 
 def print_magenta(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in magenta."""
@@ -1093,12 +1141,12 @@ def print_magenta(
 
 
 def print_cyan(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in cyan."""
@@ -1115,12 +1163,12 @@ def print_cyan(
 
 
 def print_white(
-    *values: Any,
+    *values: object,
     style: str | None = None,
     bg: str | None = None,
     sep: str = " ",
     end: str = "\n",
-    file: TextIO | None = None,
+    file: object = None,
     flush: bool = False,
 ) -> None:
     """Print text formatted in white."""
