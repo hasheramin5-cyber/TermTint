@@ -156,7 +156,7 @@ def _metrics_table_html(metrics: dict[str, object]) -> str:
     assert isinstance(v1, dict) and isinstance(cur, dict)
     whl = int(metrics["wheel_bytes"])  # type: ignore[arg-type]
     sdist = int(metrics["sdist_bytes"])  # type: ignore[arg-type]
-    rows = [
+    rows: list[tuple[str, str, str]] = [
         (
             f"Import time median ({metrics['runs']}x, {metrics['python']})",
             f"{v1['median_ms']:.2f} ms (min {v1['min_ms']:.2f})",
@@ -168,20 +168,62 @@ def _metrics_table_html(metrics: dict[str, object]) -> str:
             str(v1["added_stdlib_count"]),
             str(cur["added_stdlib_count"]),
         ),
-        ("Wheel size", "—", f"{whl:,} B ({whl / 1024:.1f} KB)"),
-        ("Sdist size", "—", f"{sdist:,} B ({sdist / 1024:.1f} KB)"),
-        (
-            "Tests / coverage",
-            "—",
-            f"{metrics['tests_passed']} passed, {metrics['tests_skipped']} skipped "
-            f"/ {metrics['coverage_pct']:.2f}%",
-        ),
-        (
-            "Optional module line cap",
-            "—",
-            f"&lt;= {metrics['optional_line_cap']} lines",
-        ),
     ]
+    ss = metrics.get("steady_state_us")
+    if isinstance(ss, dict):
+        sv = ss["v1_1_0"]
+        sc = ss["current"]
+        assert isinstance(sv, dict) and isinstance(sc, dict)
+        pct_c = (
+            (sc["colored_median"] - sv["colored_median"]) / sv["colored_median"]
+        ) * 100
+        rows.extend(
+            [
+                (
+                    f"colored('x', 'green') median ({ss['runs']}x, AUTO)",
+                    f"{sv['colored_median']:.3f} µs (min {sv['colored_min']:.3f})",
+                    f"{sc['colored_median']:.3f} µs (min {sc['colored_min']:.3f}, "
+                    f"{pct_c:+.1f}%)",
+                ),
+                (
+                    "styled('x', color='green') median (AUTO)",
+                    f"{sv['styled_median']:.3f} µs",
+                    f"{sc['styled_median']:.3f} µs",
+                ),
+                (
+                    "Style('green', style='bold').apply('x') median (AUTO)",
+                    f"{sv['style_apply_median']:.3f} µs",
+                    f"{sc['style_apply_median']:.3f} µs",
+                ),
+                (
+                    "should_color() median (AUTO)",
+                    f"{sv['should_color_median']:.3f} µs",
+                    f"{sc['should_color_median']:.3f} µs",
+                ),
+                (
+                    "print_green('x') redirected median (AUTO)",
+                    f"{sv['print_green_redir_median']:.3f} µs",
+                    f"{sc['print_green_redir_median']:.3f} µs",
+                ),
+            ]
+        )
+    rows.extend(
+        [
+            ("Wheel size", "—", f"{whl:,} B ({whl / 1024:.1f} KB)"),
+            ("Sdist size", "—", f"{sdist:,} B ({sdist / 1024:.1f} KB)"),
+            (
+                "Tests / coverage",
+                "—",
+                f"{metrics['tests_passed']} passed, {metrics['tests_skipped']} skipped "
+                f"/ {metrics['coverage_pct']:.2f}%",
+            ),
+            (
+                "Optional module line cap",
+                "—",
+                f"&lt;= {metrics['optional_line_cap']} lines",
+            ),
+        ]
+    )
     body = "\n".join(
         f"<tr><td>{html.escape(k)}</td><td>{html.escape(a)}</td><td>{b}</td></tr>"
         for k, a, b in rows

@@ -90,11 +90,16 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 <!-- BEGIN:METRICS -->
 | Metric | v1.1.0 | Current (2.0) |
 |:-------|-------:|--------------:|
-| Import time median (30x, 3.12.10 (win32)) | 44.65 ms (min 29.07) | 9.23 ms (min 4.94, -79.3%) |
+| Import time median (10x, 3.12.10 (win32)) | 17.43 ms (min 14.70) | 9.39 ms (min 4.74, -46.1%) |
 | Stdlib modules added over `python -c pass` | 25 | 0 |
-| Wheel size | — | 36,566 B (35.7 KB) |
-| Sdist size | — | 59,752 B (58.4 KB) |
-| Tests / coverage | — | 227 passed, 1 skipped / 99.31% |
+| `colored('x', 'green')` median (10x, AUTO) | 1.073 µs (min 0.642) | 0.900 µs (min 0.755, -16.1%) |
+| `styled('x', color='green')` median (AUTO) | 1.966 µs | 0.873 µs |
+| `Style('green', style='bold').apply('x')` median (AUTO) | 2.769 µs | 0.749 µs |
+| `should_color()` median (AUTO) | 0.165 µs | 0.568 µs |
+| `print_green('x')` redirected median (AUTO) | 2.487 µs | 1.778 µs |
+| Wheel size | — | 37,982 B (37.1 KB) |
+| Sdist size | — | 61,446 B (60.0 KB) |
+| Tests / coverage | — | 228 passed, 1 skipped / 99.31% |
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->
 
