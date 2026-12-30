@@ -17,10 +17,10 @@ When running scripts directly without editable install, set `PYTHONPATH=src`.
 ## Design Principles & Hard Rules
 
 1. **Zero runtime dependencies**: Standard library only.
-2. **Minimal core & lazy imports**: No import-time side effects (no env reads, I/O, or `ctypes` at import). Keep rarely used modules (`unicodedata`, `difflib`, `ctypes`, `logging`, `argparse`, `json`) out of `import termtint`.
-3. **Python 3.9–3.14 compatible**: No `match` statements and no runtime `X | Y` type unions unless `from __future__ import annotations` is present.
+2. **Minimal core & lazy imports**: No import-time side effects (no env reads, I/O, or `ctypes` at import). `import termtint` adds **0** stdlib modules beyond `python -c pass` (keep `typing`, `enum`, `re`, `functools`, `unicodedata`, `difflib`, `ctypes`, `logging`, `argparse`, `json`, `threading`, `colorsys` out of startup).
+3. **Python 3.11–3.14 compatible**: Native `X | Y` unions and builtin generics; no `typing` imports in core modules.
 4. **Backward compatibility**: Never rename, remove, or change behavior of existing public API. Existing tests must keep passing unchanged.
-5. **Code style**: `ruff` with `line-length = 88`, `target-version = "py39"`, rules `E`, `F`, `W`, `I`, `UP`.
+5. **Code style**: `ruff` with `line-length = 88`, `target-version = "py311"`, rules `E`, `F`, `W`, `I`, `UP`. Strict `mypy` enabled on `src/termtint`.
 6. **Public API hygiene**: Export every new public name in `src/termtint/__init__.py` and `__all__`, include a docstring with example, and add tests in `tests/`.
 7. **Capability cache rule**: NEVER cache stream/env/TTY/color-toggle detection across unrelated streams or state changes (v1.0.0 fixed a stream-redirection cache bug). Only cache pure functions.
 

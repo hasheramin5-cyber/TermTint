@@ -1,0 +1,76 @@
+{
+  "python": "3.12.10 (win32)",
+  "runs": 30,
+  "v1_1_0": {
+    "min_ms": 29.07,
+    "median_ms": 44.65,
+    "max_ms": 169.71,
+    "added_stdlib_count": 25
+  },
+  "current": {
+    "min_ms": 4.94,
+    "median_ms": 9.23,
+    "max_ms": 48.93,
+    "added_stdlib_count": 0,
+    "added_stdlib": []
+  },
+  "delta_median_pct": -79.3,
+  "wheel_bytes": 35404,
+  "sdist_bytes": 57045,
+  "tests_passed": 226,
+  "tests_skipped": 1,
+  "coverage_pct": 99.31,
+  "optional_line_cap": 200,
+  "top_imports_us": [
+    {
+      "name": "termtint",
+      "cum_us": 32479,
+      "self_us": 5688
+    },
+    {
+      "name": "encodings",
+      "cum_us": 21279,
+      "self_us": 9623
+    },
+    {
+      "name": "site",
+      "cum_us": 11572,
+      "self_us": 3493
+    },
+    {
+      "name": "encodings.aliases",
+      "cum_us": 10811,
+      "self_us": 10811
+    },
+    {
+      "name": "termtint._detect",
+      "cum_us": 8856,
+      "self_us": 8856
+    },
+    {
+      "name": "termtint.style",
+      "cum_us": 6525,
+      "self_us": 6525
+    },
+    {
+      "name": "zipimport",
+      "cum_us": 6275,
+      "self_us": 921
+    },
+    {
+      "name": "os",
+      "cum_us": 6125,
+      "self_us": 1267
+    },
+    {
+      "name": "termtint.core",
+      "cum_us": 5849,
+      "self_us": 5849
+    },
+    {
+      "name": "termtint.theme",
+      "cum_us": 5562,
+      "self_us": 5562
+    }
+  ]
+}

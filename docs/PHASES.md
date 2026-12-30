@@ -8,12 +8,18 @@
 | 3: Cursor & progress | `2.0.0a4` | done | [#21](https://github.com/hasheramin5-cyber/TermTint/pull/21) | [v2.0.0a4](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a4) | `termtint.cursor`, `termtint.progress`, CI concurrency/timeouts |
 | 4: Logging, themes, AI | `2.0.0a5` | done | [#22](https://github.com/hasheramin5-cyber/TermTint/pull/22) | [v2.0.0a5](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0a5) | `termtint.logging` v2, `termtint.themegen`, `termtint.agent`, `--schema` (macOS 3.11 skipped due to queueing) |
 | 5: Docs & website | `2.0.0b1` | done | [#23](https://github.com/hasheramin5-cyber/TermTint/pull/23) | [v2.0.0b1](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0b1) | README rewrite, gallery removed, static B&W site enabled (macOS queued/skipped) |
-| 6: Release candidate | `2.0.0rc1` | in progress | TBD | TBD | Final benchmarks, v1.1.0 vs v2.0.0rc1 report, migration guide, RC release |
+| 6: Release candidate | `2.0.0rc1` | done | [#24](https://github.com/hasheramin5-cyber/TermTint/pull/24) | [v2.0.0rc1](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.0rc1) | Final benchmarks, v1.1.0 vs v2.0.0rc1 report, migration guide, RC release |
+
+## Post-RC Audit & Hardening
+
+- Dependabot PRs #17 and #18 closed (version mismatch between `init` and `analyze`); `codeql.yml` bumped together to `v4.39.7` and `dependabot.yml` switched to monthly + grouped `github-actions`.
+- Architecture audit and hardening PR (in progress): removed startup stdlib imports (`0` added over `python -c pass`), hardened `ansi_to_html()`, reconciled budgets and generated metrics from `docs/metrics.json`, moved macOS CI to `pull_request` + weekly schedule, removed `release` trigger from `pages.yml`.
+- Local branch `1.x` created at tag `v1.1.0` (remote push blocked by GitHub GH007 email privacy — see `D-009`).
 
 ## Budget Snapshot
 
-- Baseline (v1.1.0): import median 16.62 ms, 6 stdlib modules, wheel 30,292 B, sdist 53,525 B.
-- Budgets enforced by `tools/check_budgets.py` in CI.
+- Current measured (30x alternating fresh venvs vs v1.1.0): import median `9.23 ms` (`min 4.94 ms`) vs v1.1.0 `44.65 ms` (`min 29.07 ms`), `0` added stdlib modules, wheel `35,404 B`, sdist `57,045 B`.
+- Source of truth: `docs/metrics.json`, synced by `tools/gen_docs.py` and enforced by `tools/check_budgets.py`.
 
 ## Pending follow-ups
 

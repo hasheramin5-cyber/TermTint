@@ -1,12 +1,15 @@
 """Enforce TermTint resource and architecture budgets.
 
 Checks:
-1. Stdlib modules imported by ``import termtint`` (clean subprocess, allow-list).
-2. Wheel and sdist sizes against baseline +20% budgets.
+1. Stdlib modules added by ``import termtint`` vs ``python -c pass`` (must be 0).
+2. Wheel and sdist sizes against measured baseline + 20% budgets.
 3. Optional module line cap (<= 200 lines each).
+4. Informational import-time median (10 runs) compared to v1.1.0 baseline.
 """
 
+import json
 import os
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -14,44 +17,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC_PKG = ROOT / "src" / "termtint"
 DIST_DIR = ROOT / "dist"
+METRICS_PATH = ROOT / "docs" / "metrics.json"
 
-ALLOWED_IMPORT_MODULES = {
-    "_collections",
-    "_functools",
-    "_operator",
-    "_sre",
-    "_typing",
-    "collections",
-    "collections.abc",
-    "contextlib",
-    "copyreg",
-    "enum",
-    "functools",
-    "itertools",
-    "keyword",
-    "operator",
-    "re",
-    "re._casefix",
-    "re._compiler",
-    "re._constants",
-    "re._parser",
-    "reprlib",
-    "sys",
-    "types",
-    "typing",
-    "typing.io",
-    "typing.re",
-    "warnings",
-}
+ALLOWED_IMPORT_MODULES: set[str] = set()
 
 FORBIDDEN_IMPORT_MODULES = {
     "argparse",
+    "collections",
     "colorsys",
     "ctypes",
     "difflib",
+    "enum",
+    "functools",
     "json",
     "logging",
+    "re",
     "threading",
+    "typing",
     "unicodedata",
 }
 
@@ -65,22 +47,27 @@ OPTIONAL_MODULES = (
     "agent.py",
 )
 
-WHEEL_BUDGET_BYTES = 48_000  # v2.0.0a5 (all 7 optional modules) 39,855 B + ~20%
-SDIST_BUDGET_BYTES = 80_000  # v2.0.0a5 (all 7 optional modules) 66,205 B + ~20%
+WHEEL_BUDGET_BYTES = 42_485  # measured 35,404 B + 20%
+SDIST_BUDGET_BYTES = 68_454  # measured 57,045 B + 20%
 OPTIONAL_LINE_CAP = 200
 
 
 def check_import_allowlist() -> list[str]:
-    """Verify ``import termtint`` loads only allow-listed stdlib modules."""
+    """Verify ``import termtint`` adds zero stdlib modules over ``pass``."""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    code = (
-        "import sys; b=set(sys.modules); import termtint; "
-        "a=sorted(m for m in set(sys.modules)-b if not m.startswith('termtint')); "
-        "print('\\n'.join(a))"
+    m_pass = "import sys; print(chr(10).join(sys.modules))"
+    m_imp = "import sys, termtint; print(chr(10).join(sys.modules))"
+    base = set(
+        subprocess.check_output([sys.executable, "-c", m_pass], env=env, text=True)
+        .splitlines()
     )
-    out = subprocess.check_output([sys.executable, "-c", code], env=env, text=True)
-    loaded = {line.strip() for line in out.splitlines() if line.strip()}
+    after = set(
+        subprocess.check_output([sys.executable, "-c", m_imp], env=env, text=True)
+        .splitlines()
+    )
+    added = sorted(m for m in (after - base) if not m.startswith("termtint"))
+    loaded = set(added)
     errors: list[str] = []
 
     forbidden = sorted(loaded & FORBIDDEN_IMPORT_MODULES)
@@ -89,9 +76,9 @@ def check_import_allowlist() -> list[str]:
 
     unexpected = sorted(loaded - ALLOWED_IMPORT_MODULES)
     if unexpected:
-        errors.append(f"Unexpected modules loaded at import: {unexpected}")
+        errors.append(f"Unexpected modules added at import: {unexpected}")
 
-    print(f"Import modules ({len(loaded)}): {', '.join(sorted(loaded))}")
+    print(f"Stdlib modules added over 'pass' ({len(added)}): {added}")
     return errors
 
 
@@ -105,9 +92,7 @@ def check_optional_line_caps() -> list[str]:
         lines = len(path.read_text(encoding="utf-8").splitlines())
         print(f"Optional module {name}: {lines}/{OPTIONAL_LINE_CAP} lines")
         if lines > OPTIONAL_LINE_CAP:
-            errors.append(
-                f"{name} has {lines} lines (cap is {OPTIONAL_LINE_CAP})."
-            )
+            errors.append(f"{name} has {lines} lines (cap is {OPTIONAL_LINE_CAP}).")
     return errors
 
 
@@ -140,11 +125,41 @@ def check_dist_sizes() -> list[str]:
     return errors
 
 
+def report_import_time() -> None:
+    """Print informational import-time median (10 runs) vs v1.1.0 baseline."""
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+    code = (
+        "import time; t0=time.perf_counter(); import termtint; "
+        "print((time.perf_counter()-t0)*1000)"
+    )
+    samples = [
+        float(
+            subprocess.check_output([sys.executable, "-c", code], env=env, text=True)
+            .strip()
+        )
+        for _ in range(10)
+    ]
+    med = statistics.median(samples)
+    baseline_note = ""
+    if METRICS_PATH.exists():
+        data = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+        base_med = data.get("v1_1_0", {}).get("median_ms")
+        if base_med:
+            pct = ((med - base_med) / base_med) * 100
+            baseline_note = f" (vs v1.1.0 {base_med:.2f} ms: {pct:+.1f}%)"
+    print(
+        f"Import time info (10x): min={min(samples):.2f} ms, "
+        f"median={med:.2f} ms{baseline_note}"
+    )
+
+
 def main() -> int:
     errors: list[str] = []
     errors.extend(check_import_allowlist())
     errors.extend(check_optional_line_caps())
     errors.extend(check_dist_sizes())
+    report_import_time()
     if errors:
         for err in errors:
             print(f"BUDGET ERROR: {err}", file=sys.stderr)

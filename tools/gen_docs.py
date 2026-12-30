@@ -1,10 +1,11 @@
-"""Generate deterministic API docs from real TermTint code.
+"""Generate deterministic API docs, llms-full.txt, and synced metrics tables.
 
 Also verifies runnable ```python code blocks in README.md when executed.
 """
 
 import inspect
 import io
+import json
 import re
 import sys
 from contextlib import redirect_stderr, redirect_stdout
@@ -18,6 +19,10 @@ from termtint.core import COLORS, STYLES  # noqa: E402
 from termtint.theme import DEFAULT_THEME  # noqa: E402
 
 PY_BLOCK_RE = re.compile(r"```python\r?\n(.*?)\r?\n```", re.DOTALL)
+METRICS_BLOCK_RE = re.compile(
+    r"(<!-- BEGIN:METRICS -->)(.*?)(<!-- END:METRICS -->)", re.DOTALL
+)
+METRICS_PATH = ROOT / "docs" / "metrics.json"
 
 
 def _first_doc_line(obj: object) -> str:
@@ -25,6 +30,49 @@ def _first_doc_line(obj: object) -> str:
     if not doc:
         return "—"
     return doc.splitlines()[0].strip().replace("|", "\\|")
+
+
+def render_metrics_table() -> str:
+    """Render the single-source-of-truth Markdown metrics table from metrics.json."""
+    m = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    v1 = m["v1_1_0"]
+    cur = m["current"]
+    whl_kb = m["wheel_bytes"] / 1024
+    sdist_kb = m["sdist_bytes"] / 1024
+    lines = [
+        "| Metric | v1.1.0 | Current (2.0) |",
+        "|:-------|-------:|--------------:|",
+        f"| Import time median ({m['runs']}x, {m['python']}) | "
+        f"{v1['median_ms']:.2f} ms (min {v1['min_ms']:.2f}) | "
+        f"{cur['median_ms']:.2f} ms (min {cur['min_ms']:.2f}, "
+        f"{m['delta_median_pct']:+.1f}%) |",
+        f"| Stdlib modules added over `python -c pass` | "
+        f"{v1['added_stdlib_count']} | {cur['added_stdlib_count']} |",
+        f"| Wheel size | — | {m['wheel_bytes']:,} B ({whl_kb:.1f} KB) |",
+        f"| Sdist size | — | {m['sdist_bytes']:,} B ({sdist_kb:.1f} KB) |",
+        f"| Tests / coverage | — | {m['tests_passed']} passed, "
+        f"{m['tests_skipped']} skipped / {m['coverage_pct']:.2f}% |",
+        f"| Optional module line cap | — | <= {m['optional_line_cap']} lines each |",
+    ]
+    return "\n".join(lines)
+
+
+def sync_metrics_blocks() -> None:
+    """Replace content between BEGIN:METRICS / END:METRICS markers."""
+    if not METRICS_PATH.exists():
+        return
+    table = render_metrics_table()
+    replacement = f"<!-- BEGIN:METRICS -->\n{table}\n<!-- END:METRICS -->"
+    for rel in ("docs/performance.md", "README.md"):
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "<!-- BEGIN:METRICS -->" in text:
+            updated = METRICS_BLOCK_RE.sub(replacement, text)
+            if updated != text:
+                path.write_text(updated, encoding="utf-8")
+                print(f"Synced metrics block in {rel}")
 
 
 def generate_api_md() -> str:
@@ -77,6 +125,29 @@ def generate_api_md() -> str:
     return "\n".join(lines)
 
 
+def generate_llms_full_txt() -> str:
+    """Build llms-full.txt combining API summary and optional modules."""
+    api_md = generate_api_md()
+    optional = [
+        "",
+        "## Optional Lazy-Imported Modules",
+        "",
+        "- `termtint.ansi`: `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, "
+        "`ljust_visible()`, `rjust_visible()`, `ansi_to_html()`",
+        "- `termtint.stream`: `StreamWrapper`, `wrap_stream()`",
+        "- `termtint.cursor`: `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, "
+        "`hidden_cursor()`, `saved_cursor()`",
+        "- `termtint.progress`: `ProgressBar`, `Spinner`",
+        "- `termtint.logging`: `ColorFormatter` (structured fields & JSON mode)",
+        "- `termtint.themegen`: `contrast_ratio()`, `adjust_for_contrast()`, "
+        "`generate_theme()`",
+        "- `termtint.agent`: `is_ci_or_agent()`, `configure_for_agent()`",
+        "- `python -m termtint`: `--demo`, `--list-json`, `--schema`, `--version`",
+        "",
+    ]
+    return api_md + "\n".join(optional)
+
+
 def check_readme_snippets() -> int:
     """Execute fenced ```python blocks in README.md to catch broken examples."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -96,29 +167,6 @@ def check_readme_snippets() -> int:
     return 0
 
 
-def generate_llms_full_txt() -> str:
-    """Build llms-full.txt combining API summary, optional modules, and examples."""
-    api_md = generate_api_md()
-    optional = [
-        "",
-        "## Optional Lazy-Imported Modules",
-        "",
-        "- `termtint.ansi`: `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, "
-        "`ljust_visible()`, `rjust_visible()`",
-        "- `termtint.stream`: `StreamWrapper`, `wrap_stream()`",
-        "- `termtint.cursor`: `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, "
-        "`hidden_cursor()`, `saved_cursor()`",
-        "- `termtint.progress`: `ProgressBar`, `Spinner`",
-        "- `termtint.logging`: `ColorFormatter` (structured fields & JSON mode)",
-        "- `termtint.themegen`: `contrast_ratio()`, `adjust_for_contrast()`, "
-        "`generate_theme()`",
-        "- `termtint.agent`: `is_ci_or_agent()`, `configure_for_agent()`",
-        "- `python -m termtint`: `--demo`, `--list-json`, `--schema`, `--version`",
-        "",
-    ]
-    return api_md + "\n".join(optional)
-
-
 def main() -> int:
     out_path = ROOT / "docs" / "api_generated.md"
     out_path.write_text(generate_api_md(), encoding="utf-8")
@@ -126,6 +174,7 @@ def main() -> int:
     llms_full = ROOT / "llms-full.txt"
     llms_full.write_text(generate_llms_full_txt(), encoding="utf-8")
     print(f"Wrote {llms_full.relative_to(ROOT)}")
+    sync_metrics_blocks()
     if "--skip-snippets" not in sys.argv:
         return check_readme_snippets()
     return 0
