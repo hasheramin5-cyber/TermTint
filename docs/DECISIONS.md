@@ -55,3 +55,9 @@ Log of notable decisions made during TermTint v2.0.0 development.
 - **Decision**: Direct `git push origin 1.x` was rejected by GitHub GH007 email privacy, so `refs/heads/1.x` was created via the GitHub Git Refs API pointing directly at the already-published `v1.1.0` tag commit (`7a8c4af4ac7ed56fb898cedba5b23474fea54d69`).
 - **Why**: Preserves the exact immutable `v1.1.0` commit without rewriting history or changing repository settings.
 - **Alternatives**: Force-pushing a rewritten commit (strictly forbidden).
+
+## D-010: Hot-path optimization via lazy `os.environ._data` dict reads and precomputed `Style._prefix`
+- **Date**: 2026-12-30 (Task 4)
+- **Decision**: Keep live 9-variable env invalidation in `_detect.py`, bind lazily to CPython `os.environ._data` with pre-encoded keys/values (falling back to `env.get(k)` if `os.environ` is replaced or lacks `_data`/`encodekey`/`encodevalue`), add exact-key fast paths in `colored()`/`styled()`/`_print_*()`, and precompute immutable `Style._prefix` on `__init__`.
+- **Why**: `cProfile` showed 93% of `v2.0.0`'s `colored()` latency (`11.94 µs`) was 9 pure-Python `os.environ.get()` calls (`11.15 µs`). The fast path keeps zero added startup stdlib imports and `9.39 ms` import median while reducing `colored()` to `0.900 µs` (`-16.1%` vs `v1.1.0` `1.073 µs`), `styled()` to `0.873 µs`, `Style.apply()` to `0.749 µs`, and redirected `print_green()` to `1.778 µs`. `should_color()` is `0.568 µs` vs `v1.1.0`'s `0.165 µs` because `v1.1.0` skipped env re-checks (correctness over stale cache).
+- **Alternatives**: Dropping env re-checking (reintroduces the v2.0.0a2 stale-cache bug); caching `os.environ.get` globally without keying (breaks `monkeypatch.setenv`).

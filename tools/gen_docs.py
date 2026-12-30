@@ -39,6 +39,7 @@ def render_metrics_table() -> str:
     cur = m["current"]
     whl_kb = m["wheel_bytes"] / 1024
     sdist_kb = m["sdist_bytes"] / 1024
+    ss = m.get("steady_state_us")
     lines = [
         "| Metric | v1.1.0 | Current (2.0) |",
         "|:-------|-------:|--------------:|",
@@ -48,12 +49,42 @@ def render_metrics_table() -> str:
         f"{m['delta_median_pct']:+.1f}%) |",
         f"| Stdlib modules added over `python -c pass` | "
         f"{v1['added_stdlib_count']} | {cur['added_stdlib_count']} |",
-        f"| Wheel size | — | {m['wheel_bytes']:,} B ({whl_kb:.1f} KB) |",
-        f"| Sdist size | — | {m['sdist_bytes']:,} B ({sdist_kb:.1f} KB) |",
-        f"| Tests / coverage | — | {m['tests_passed']} passed, "
-        f"{m['tests_skipped']} skipped / {m['coverage_pct']:.2f}% |",
-        f"| Optional module line cap | — | <= {m['optional_line_cap']} lines each |",
     ]
+    if ss:
+        sv = ss["v1_1_0"]
+        sc = ss["current"]
+        pct_c = (
+            (sc["colored_median"] - sv["colored_median"]) / sv["colored_median"]
+        ) * 100
+        lines.extend(
+            [
+                f"| `colored('x', 'green')` median ({ss['runs']}x, AUTO) | "
+                f"{sv['colored_median']:.3f} µs (min {sv['colored_min']:.3f}) | "
+                f"{sc['colored_median']:.3f} µs (min {sc['colored_min']:.3f}, "
+                f"{pct_c:+.1f}%) |",
+                f"| `styled('x', color='green')` median (AUTO) | "
+                f"{sv['styled_median']:.3f} µs | {sc['styled_median']:.3f} µs |",
+                f"| `Style('green', style='bold').apply('x')` median (AUTO) | "
+                f"{sv['style_apply_median']:.3f} µs | "
+                f"{sc['style_apply_median']:.3f} µs |",
+                f"| `should_color()` median (AUTO) | "
+                f"{sv['should_color_median']:.3f} µs | "
+                f"{sc['should_color_median']:.3f} µs |",
+                f"| `print_green('x')` redirected median (AUTO) | "
+                f"{sv['print_green_redir_median']:.3f} µs | "
+                f"{sc['print_green_redir_median']:.3f} µs |",
+            ]
+        )
+    lines.extend(
+        [
+            f"| Wheel size | — | {m['wheel_bytes']:,} B ({whl_kb:.1f} KB) |",
+            f"| Sdist size | — | {m['sdist_bytes']:,} B ({sdist_kb:.1f} KB) |",
+            f"| Tests / coverage | — | {m['tests_passed']} passed, "
+            f"{m['tests_skipped']} skipped / {m['coverage_pct']:.2f}% |",
+            f"| Optional module line cap | — | "
+            f"<= {m['optional_line_cap']} lines each |",
+        ]
+    )
     return "\n".join(lines)
 
 

@@ -1,23 +1,57 @@
 {
   "python": "3.12.10 (win32)",
-  "runs": 30,
+  "runs": 10,
   "v1_1_0": {
-    "min_ms": 29.07,
-    "median_ms": 44.65,
-    "max_ms": 169.71,
+    "min_ms": 14.7,
+    "median_ms": 17.43,
+    "max_ms": 25.72,
     "added_stdlib_count": 25
   },
   "current": {
-    "min_ms": 4.94,
-    "median_ms": 9.23,
-    "max_ms": 48.93,
+    "min_ms": 4.74,
+    "median_ms": 9.39,
+    "max_ms": 15.55,
     "added_stdlib_count": 0,
     "added_stdlib": []
   },
-  "delta_median_pct": -79.3,
-  "wheel_bytes": 36566,
-  "sdist_bytes": 59752,
-  "tests_passed": 227,
+  "delta_median_pct": -46.1,
+  "steady_state_us": {
+    "runs": 10,
+    "v1_1_0": {
+      "colored_min": 0.642,
+      "colored_median": 1.073,
+      "styled_min": 1.436,
+      "styled_median": 1.966,
+      "style_apply_min": 1.977,
+      "style_apply_median": 2.769,
+      "should_color_min": 0.135,
+      "should_color_median": 0.165,
+      "print_green_redir_min": 2.359,
+      "print_green_redir_median": 2.487
+    },
+    "v2_0_0": {
+      "colored_median": 10.433,
+      "styled_median": 11.139,
+      "style_apply_median": 11.935,
+      "should_color_median": 8.746,
+      "print_green_redir_median": 17.216
+    },
+    "current": {
+      "colored_min": 0.755,
+      "colored_median": 0.9,
+      "styled_min": 0.771,
+      "styled_median": 0.873,
+      "style_apply_min": 0.669,
+      "style_apply_median": 0.749,
+      "should_color_min": 0.507,
+      "should_color_median": 0.568,
+      "print_green_redir_min": 1.68,
+      "print_green_redir_median": 1.778
+    }
+  },
+  "wheel_bytes": 37982,
+  "sdist_bytes": 61446,
+  "tests_passed": 228,
   "tests_skipped": 1,
   "coverage_pct": 99.31,
   "optional_line_cap": 200,

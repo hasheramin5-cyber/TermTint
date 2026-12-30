@@ -428,3 +428,16 @@ def test_style_normalization_hashability_and_from_role_validation():
     # Invalid theme type in from_role
     with pytest.raises(TypeError, match="theme must be a Theme instance"):
         Style.from_role("success", theme="not_a_theme")
+
+
+def test_style_prefix_fast_path_and_pickle():
+    import pickle
+
+    assert Style().apply("plain") == "plain"
+    assert Style(color="green", style="normal").apply("ok") == "\033[32mok\033[0m"
+    assert Style(style="normal").apply("ok") == "\033[0mok\033[0m"
+
+    s = Style(color="cyan", bg="black", style=["bold", "underline"])
+    restored = pickle.loads(pickle.dumps(s))
+    assert restored == s
+    assert restored.apply("hi") == "\033[1;4;36;40mhi\033[0m"

@@ -286,3 +286,13 @@ def test_env_change_invalidates_auto_cache(monkeypatch):
     assert should_color() is False
 
 
+def test_env_snapshot_fallback_with_plain_dict():
+    reset_color_state()
+    with patch.dict("os.environ", {"FORCE_COLOR": "1"}, clear=True):
+        assert should_color() is True
+    with patch("os.environ", {"NO_COLOR": "1"}):
+        assert should_color() is False
+    with patch("os.environ", {"FORCE_COLOR": "1"}):
+        assert should_color() is True
+
+

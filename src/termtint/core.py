@@ -634,9 +634,11 @@ def _render_ansi(
     Returns:
         str: ANSI formatted string when color is enabled, plain text otherwise.
     """
-    text_str = str(text)
+    text_str = text if type(text) is str else str(text)
 
-    if color_code and not bg_code and (not style_codes or style_codes == ["0"]):
+    if color_code and not bg_code and (
+        not style_codes or (len(style_codes) == 1 and style_codes[0] == "0")
+    ):
         if not should_color(stream=stream):
             return text_str
         return f"\033[{color_code}m{text_str}{RESET_CODE}"
@@ -697,6 +699,22 @@ def colored(
         ValueError: If invalid color/style or conflicting color options are specified.
         TypeError: If invalid types are supplied for colors, styles, or bg.
     """
+    if (
+        rgb is None
+        and color256 is None
+        and bg is None
+        and bg_rgb is None
+        and bg_color256 is None
+        and style is None
+        and type(color) is str
+    ):
+        fast_code = COLORS.get(color)
+        if fast_code is not None:
+            text_str = text if type(text) is str else str(text)
+            if not should_color(stream=stream):
+                return text_str
+            return f"\033[{fast_code}m{text_str}{RESET_CODE}"
+
     color_specs = (color is not None) + (rgb is not None) + (color256 is not None)
     bg_specs = (bg is not None) + (bg_rgb is not None) + (bg_color256 is not None)
     if color_specs == 0 and bg_specs == 0:
@@ -800,6 +818,35 @@ def styled(
         TypeError: If invalid types are supplied.
         KeyError: If an unknown theme role is specified.
     """
+    if (
+        theme is None
+        and fallback is False
+        and rgb is None
+        and color256 is None
+        and bg is None
+        and bg_rgb is None
+        and bg_color256 is None
+    ):
+        cc = COLORS.get(color) if type(color) is str else None
+        if cc is not None and style is None:
+            text_str = text if type(text) is str else str(text)
+            if not should_color(stream=stream):
+                return text_str
+            return f"\033[{cc}m{text_str}{RESET_CODE}"
+        sc = STYLES.get(style) if type(style) is str else None
+        if cc is not None and sc is not None:
+            text_str = text if type(text) is str else str(text)
+            if not should_color(stream=stream):
+                return text_str
+            if sc == "0":
+                return f"\033[{cc}m{text_str}{RESET_CODE}"
+            return f"\033[{sc};{cc}m{text_str}{RESET_CODE}"
+        if color is None and sc is not None:
+            text_str = text if type(text) is str else str(text)
+            if not should_color(stream=stream):
+                return text_str
+            return f"\033[{sc}m{text_str}{RESET_CODE}"
+
     if isinstance(fallback, bool):
         use_fallback = fallback
     elif hasattr(fallback, "write") or hasattr(fallback, "isatty"):
@@ -857,13 +904,13 @@ def styled(
             stream=stream,
         )
 
-    color_specs = sum(x is not None for x in (color, rgb, color256))
+    color_specs = (color is not None) + (rgb is not None) + (color256 is not None)
     if color_specs > 1:
         raise ValueError(
             "Only one of 'color', 'rgb', or 'color256' may be specified."
         )
 
-    bg_specs = sum(x is not None for x in (bg, bg_rgb, bg_color256))
+    bg_specs = (bg is not None) + (bg_rgb is not None) + (bg_color256 is not None)
     if bg_specs > 1:
         raise ValueError(
             "Only one of 'bg', 'bg_rgb', or 'bg_color256' may be specified."
@@ -937,7 +984,11 @@ def _print_color(
 ) -> None:
     """Internal helper to print colored values."""
     target = file if file is not None else sys.stdout
-    text = sep.join(str(v) for v in values)
+    text = (
+        values[0]
+        if len(values) == 1 and type(values[0]) is str
+        else sep.join(str(v) for v in values)
+    )
     output = colored(text, color=color, style=style, bg=bg, stream=target)
     _write_output(output, end, target, flush)
 
@@ -967,7 +1018,11 @@ def print_rgb(
         flush: Whether to forcibly flush the stream.
     """
     target = file if file is not None else sys.stdout
-    text = sep.join(str(v) for v in values)
+    text = (
+        values[0]
+        if len(values) == 1 and type(values[0]) is str
+        else sep.join(str(v) for v in values)
+    )
     output = colored(text, rgb=rgb, style=style, bg=bg, bg_rgb=bg_rgb, stream=target)
     _write_output(output, end, target, flush)
 
@@ -997,7 +1052,11 @@ def print_256(
         flush: Whether to forcibly flush the stream.
     """
     target = file if file is not None else sys.stdout
-    text = sep.join(str(v) for v in values)
+    text = (
+        values[0]
+        if len(values) == 1 and type(values[0]) is str
+        else sep.join(str(v) for v in values)
+    )
     output = colored(
         text,
         color256=color256,
