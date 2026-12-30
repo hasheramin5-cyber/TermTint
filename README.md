@@ -97,8 +97,8 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 | `Style('green', style='bold').apply('x')` median (AUTO) | 2.769 µs | 0.749 µs |
 | `should_color()` median (AUTO) | 0.165 µs | 0.568 µs |
 | `print_green('x')` redirected median (AUTO) | 2.487 µs | 1.778 µs |
-| Wheel size | — | 37,982 B (37.1 KB) |
-| Sdist size | — | 61,446 B (60.0 KB) |
+| Wheel size | — | 38,139 B (37.2 KB) |
+| Sdist size | — | 61,694 B (60.2 KB) |
 | Tests / coverage | — | 228 passed, 1 skipped / 99.31% |
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->
