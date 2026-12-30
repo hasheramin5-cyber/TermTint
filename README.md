@@ -48,12 +48,22 @@ Supported styles: `normal`, `bold`, `bright`, `dim`, `italic`, `underline`, `rev
 
 ## Why It Is Light
 
-Measured against **v1.1.0** on Python 3.12 (full history in [docs/performance.md](docs/performance.md)):
+Measured against **v1.1.0** in fresh virtualenvs (full report in [docs/performance.md](docs/performance.md), source of truth in `docs/metrics.json`):
+
+<!-- BEGIN:METRICS -->
+| Metric | v1.1.0 | Current (2.0) |
+|:-------|-------:|--------------:|
+| Import time median (30x, 3.12.10 (win32)) | 44.65 ms (min 29.07) | 9.23 ms (min 4.94, -79.3%) |
+| Stdlib modules added over `python -c pass` | 25 | 0 |
+| Wheel size | — | 35,404 B (34.6 KB) |
+| Sdist size | — | 57,045 B (55.7 KB) |
+| Tests / coverage | — | 226 passed, 1 skipped / 99.31% |
+| Optional module line cap | — | <= 200 lines each |
+<!-- END:METRICS -->
 
 - **Zero runtime dependencies**: standard library only.
-- **Tiny `import termtint`**: no env reads, I/O, or `ctypes` at import; median ~16.6 ms; 6 extra stdlib modules on Windows (25 transitive stdlib modules on clean Linux Python 3.12).
+- **No import-time side effects**: no env reads, I/O, or `ctypes` at import.
 - **Strict optional isolation**: `termtint.ansi`, `termtint.stream`, `termtint.cursor`, `termtint.progress`, `termtint.logging`, `termtint.themegen`, and `termtint.agent` are each `<= 200` lines and never loaded by `import termtint`.
-- **Small package**: wheel ~39.9 KB, sdist ~66.2 KB with all 7 optional modules (budgeted in `tools/check_budgets.py`).
 
 ## Detection Precedence
 

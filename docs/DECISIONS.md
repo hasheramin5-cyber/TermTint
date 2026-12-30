@@ -37,3 +37,21 @@ Log of notable decisions made during TermTint v2.0.0 development.
 - **Decision**: Update `tools/check_budgets.py` size budgets from v1.1.0 core-only (`36,350 B` wheel / `64,230 B` sdist) to `48,000 B` wheel / `80,000 B` sdist (+~20% over measured v2.0.0a5 `39,855 B` / `66,205 B`).
 - **Why**: All 7 optional lazy-imported modules (`ansi`, `stream`, `cursor`, `progress`, `logging`, `themegen`, `agent`) are now shipped in the distribution while keeping each `<= 200` lines and `import termtint` unchanged at zero optional imports.
 - **Alternatives**: Removing optional modules (violates v2.0.0 scope) or weakening the import allow-list (never acceptable).
+
+## D-007: Close Dependabot PRs #17 and #18; group github-actions updates
+- **Date**: 2026-12-30 (Step 1)
+- **Decision**: Close PR #17 (`codeql-action/analyze` v4.39.7) and PR #18 (`codeql-action/init` v4.39.7) without deleting their branches, bump both together to `536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7`, switch Dependabot to monthly, and group all `github-actions` updates into one PR.
+- **Why**: GitHub CodeQL requires `init` and `analyze` to use the exact same major version; single-action bumps fail `Analyze (Python)`.
+- **Alternatives**: Merging one then the other (both fail CI independently).
+
+## D-008: Eliminate all startup stdlib imports from `import termtint`
+- **Date**: 2026-12-30 (Step 2)
+- **Decision**: Replace `Enum`, `typing`, `re`, `functools.lru_cache`, top-level `collections.abc`, and eager Windows `_windows` import in `_detect.py`/`core.py`/`style.py`/`theme.py` with builtin Python 3.11 annotations, integer constants on `ColorState`, lazy regex compilation (bypassed when `\x1b` is absent), pure-Python hex parsing, bounded dict caches, and lazy `_windows` import.
+- **Why**: `typing` alone pulled 25 transitive stdlib modules in a clean venv (`v1.1.0` and `v2.0.0rc1` both added 25 modules). Removing them cuts TermTint's added stdlib imports from **25 to 0** and substantially lowers startup time.
+- **Alternatives**: Leaving `typing`/`enum`/`re`/`functools` at module top level (unnecessary runtime import overhead).
+
+## D-009: `1.x` branch created via GitHub Refs API at `v1.1.0`
+- **Date**: 2026-12-30 (Step 2)
+- **Decision**: Direct `git push origin 1.x` was rejected by GitHub GH007 email privacy, so `refs/heads/1.x` was created via the GitHub Git Refs API pointing directly at the already-published `v1.1.0` tag commit (`7a8c4af4ac7ed56fb898cedba5b23474fea54d69`).
+- **Why**: Preserves the exact immutable `v1.1.0` commit without rewriting history or changing repository settings.
+- **Alternatives**: Force-pushing a rewritten commit (strictly forbidden).

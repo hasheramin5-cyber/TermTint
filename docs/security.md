@@ -20,11 +20,13 @@ TermTint builds ANSI escape sequences for terminal output and inspects a small s
 
 All regular expressions in TermTint are reviewed for catastrophic backtracking:
 
-- `ANSI_ESCAPE_RE` (`core.py`): `\x1b(?:\[[0-?]*[ -/]*[@-~]|\].*?(?:\x1b\\|\x07)|[@-Z\\-_])`
+- `_ANSI_ESCAPE_RE` (`core.py`, compiled lazily only when `\x1b` is present): `\x1b(?:\[[0-?]*[ -/]*[@-~]|\].*?(?:\x1b\\|\x07)|[@-Z\\-_])`
   - First branch (`CSI`): disjoint character classes `[0-?]*`, `[ -/]*`, `[@-~]` — linear time.
   - Second branch (`OSC`): lazy `.*?` anchored by `\x1b\\` or `\x07` — linear for typical sequences; covered by Hypothesis fuzz tests.
   - Third branch: single character `[@-Z\\-_]` — constant time.
-- `HEX_COLOR_RE` (`core.py`): `^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$` — fixed-length alternation, constant time.
+- Hex colour validation (`_parse_hex_color` in `core.py`): pure-Python length + `frozenset` membership check (no regex, constant time).
+- `_TOKEN_RE` (`ansi.py`, optional lazy module): same disjoint CSI/OSC/ESC structure as `_ANSI_ESCAPE_RE`.
+- `ansi_to_html()` (`ansi.py`): escapes all text and style attribute values with `html.escape(..., quote=True)` and validates every 256-color and RGB byte strictly (`isascii()`, `isdigit()`, `0..255`).
 
 ## Reporting Vulnerabilities
 

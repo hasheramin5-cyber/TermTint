@@ -130,7 +130,7 @@ def generate_theme(
         "muted": (_hls_to_rgb(h, 0.55 if background == "dark" else 0.42, 0.12), "dim"),
     }
 
-    roles: dict[str, dict[str, object]] = {}
+    roles: dict[str, object] = {}
     for role_name, (rgb, style) in raw_roles.items():
         checked = adjust_for_contrast(rgb, bg_rgb, min_ratio=min_ratio)
         entry: dict[str, object] = {"rgb": checked}
