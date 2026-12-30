@@ -55,7 +55,7 @@ assert strip_ansi(out) == "Hi" and visible_len(out) == 2
 
 **Immutable `Style` and semantic `Theme`.** Build reusable, `__slots__`-backed `Style` objects that compose and print directly, or define named roles with `Theme` (`DEFAULT_THEME` provides `success`, `error`, `warning`, `info`, and `muted`). Global theme and colour-state helpers are thread-safe.
 
-**Automatic detection precedence.** Evaluated per stream in order (first match wins): `enable_color()` / `disable_color()` -> `NO_COLOR` (non-empty disables) -> `FORCE_COLOR=0` -> `FORCE_COLOR` (`1`/`2`/`3`/`true`/`TRUE`) -> `CLICOLOR_FORCE` (`1`/`true`/`TRUE`) -> `CLICOLOR=0` -> TTY check -> `TERM=dumb` -> Windows VT / `WT_SESSION` / `COLORTERM` -> enabled. Auto-detection caches are keyed by stream and environment snapshot so changes take effect immediately. See [docs/usage.md](docs/usage.md) for the full table.
+**Automatic detection precedence.** Evaluated per stream in order (first match wins): `enable_color()` / `disable_color()` → `NO_COLOR` (non-empty disables) → `FORCE_COLOR=0` → `FORCE_COLOR` (`1`/`2`/`3`/`true`/`TRUE`) → `CLICOLOR_FORCE` (`1`/`true`/`TRUE`) → `CLICOLOR=0` → TTY check → `TERM=dumb` → Windows VT / `WT_SESSION` / `COLORTERM` → enabled. Auto-detection caches are keyed by stream and environment snapshot so changes take effect immediately. See [docs/usage.md](docs/usage.md) for the full table.
 
 **Comparison (PyPI checked 2026-12-30).**
 
@@ -68,7 +68,7 @@ assert strip_ansi(out) == "Hi" and visible_len(out) == 2
 | `NO_COLOR` / `FORCE_COLOR` | Built in (precedence table) | Not built in | Supported (`NO_COLOR`, `FORCE_COLOR`, `ANSI_COLORS_DISABLED`, `TERM=dumb`, `isatty()`) |
 | Optional ANSI/cursor/logging | Lazy stdlib modules (`<= 200` lines) | No | No |
 
-**When not to use TermTint.** If you need full-screen layouts, interactive widgets, rich tables, Markdown rendering, or syntax highlighting, use **Rich** or **Textual**. TermTint stays deliberately small and does not sanitise untrusted text (use `strip_ansi()` before displaying untrusted input — see [docs/security.md](docs/security.md)).
+**When not to use TermTint.** If you need full-screen layouts, interactive widgets, rich tables, Markdown rendering, or syntax highlighting, use **Rich** or **Textual**. TermTint stays deliberately small and does not sanitise untrusted text (use `strip_ansi()` before displaying untrusted input; see [docs/security.md](docs/security.md)).
 
 ## Optional modules
 
@@ -105,7 +105,7 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 
 **CI coverage.** Linux (`ubuntu-latest`) and Windows (`windows-latest`) run Python `3.11`–`3.14`; macOS (`macos-latest`) runs Python `3.11` and `3.14` on pull requests and weekly schedule. Every run executes `ruff`, `mypy --strict`, `pytest --cov` (`>= 95%`), and `python -m build`. CodeQL (`v4.39.7`) runs on push and pull requests.
 
-**Still unverified:** rendering quirks in specific terminal emulators (Terminal.app, iTerm2, GNOME Terminal, Windows Terminal, ConEmu, tmux, screen), macOS Python `3.12` and `3.13` (excluded from the macOS matrix to avoid runner queueing), Linux ARM architectures, and terminal-specific ZWJ emoji / grapheme cluster display widths.
+**Still unverified.** Rendering quirks in specific terminal emulators (Terminal.app, iTerm2, GNOME Terminal, Windows Terminal, ConEmu, tmux, screen), macOS Python `3.12` and `3.13` (excluded from the macOS matrix to avoid runner queueing), Linux ARM architectures, and terminal-specific ZWJ emoji / grapheme cluster display widths.
 
 ## Documentation
 
@@ -118,6 +118,6 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 
 ## Contributing and license
 
-Bug reports and focused pull requests are welcome — see [GOVERNANCE.md](GOVERNANCE.md) and [docs/development.md](docs/development.md). Keep core runtime dependencies at zero and optional modules lazy and `<= 200` lines.
+Bug reports and focused pull requests are welcome; see [GOVERNANCE.md](GOVERNANCE.md) and [docs/development.md](docs/development.md). Keep core runtime dependencies at zero and optional modules lazy and `<= 200` lines.
 
-MIT License — see [LICENSE](LICENSE).
+MIT License (see [LICENSE](LICENSE)).
