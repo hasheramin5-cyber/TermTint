@@ -54,7 +54,7 @@
 
 ## Optional Lazy-Imported Modules
 
-- `termtint.ansi`: `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, `ljust_visible()`, `rjust_visible()`
+- `termtint.ansi`: `tokenize()`, `wrap_ansi()`, `truncate_ansi()`, `ljust_visible()`, `rjust_visible()`, `ansi_to_html()`
 - `termtint.stream`: `StreamWrapper`, `wrap_stream()`
 - `termtint.cursor`: `hide`, `show`, `move_*`, `clear_*`, `save`, `restore`, `hidden_cursor()`, `saved_cursor()`
 - `termtint.progress`: `ProgressBar`, `Spinner`
