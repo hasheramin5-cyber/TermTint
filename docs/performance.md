@@ -11,7 +11,7 @@ Single source of truth: [`docs/metrics.json`](metrics.json) (synced automaticall
 | Stdlib modules added over `python -c pass` | 25 | 0 |
 | Wheel size | — | 35,404 B (34.6 KB) |
 | Sdist size | — | 57,045 B (55.7 KB) |
-| Tests / coverage | — | 226 passed, 1 skipped / 99.31% |
+| Tests / coverage | — | 227 passed, 1 skipped / 99.31% |
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->
 
@@ -22,6 +22,7 @@ Single source of truth: [`docs/metrics.json`](metrics.json) (synced automaticall
 | Stdlib modules added over `python -c pass` | `0` (strict allow-list) |
 | Wheel size (`dist/termtint-*.whl`) | 42,485 bytes (measured 35,404 B + 20%) |
 | Sdist size (`dist/termtint-*.tar.gz`) | 68,454 bytes (measured 57,045 B + 20%) |
+| Static docs site (`site/`) | 64,000 bytes (measured 53,242 B + ~20%) |
 | Optional module line cap | <= 200 lines each |
 | Import time | informational (10x median vs `v1.1.0` baseline) |
 
