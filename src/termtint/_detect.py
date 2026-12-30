@@ -34,12 +34,82 @@ _ENV_KEYS = (
 )
 
 _current_state: int = ColorState.AUTO
-_cached_auto: tuple[object, tuple[str | None, ...], bool] | None = None
+_cached_auto: tuple[object, tuple[object, ...], bool] | None = None
+
+_raw_env_initialized: bool = False
+_raw_env_obj: object = None
+_raw_env_data: dict[object, object] | None = None
+_rk_no_color: object = None
+_rk_force_color: object = None
+_rk_clicolor: object = None
+_rk_clicolor_force: object = None
+_rk_term: object = None
+_rk_colorterm: object = None
+_rk_wt_session: object = None
+_rk_ansicon: object = None
+_rk_conemu: object = None
+_rv_empty: object = ""
+_rv_zero: object = "0"
+_rv_force_true: tuple[object, ...] = ("1", "2", "3", "true", "TRUE")
+_rv_clicolor_true: tuple[object, ...] = ("1", "true", "TRUE")
+_rv_dumb: object = "dumb"
+_rv_truecolor: tuple[object, ...] = ("truecolor", "24bit")
 
 
-def _env_snapshot() -> tuple[str | None, ...]:
-    """Return a hashable snapshot of color-detection environment variables."""
+def _init_raw_env() -> None:
+    """Lazily bind C-level dict access to os.environ when available."""
+    global _raw_env_initialized, _raw_env_obj, _raw_env_data
+    global _rk_no_color, _rk_force_color, _rk_clicolor, _rk_clicolor_force
+    global _rk_term, _rk_colorterm, _rk_wt_session, _rk_ansicon, _rk_conemu
+    global _rv_empty, _rv_zero, _rv_force_true, _rv_clicolor_true
+    global _rv_dumb, _rv_truecolor
+
+    _raw_env_initialized = True
     env = os.environ
+    data = getattr(env, "_data", None)
+    enc_k = getattr(env, "encodekey", None)
+    enc_v = getattr(env, "encodevalue", None)
+    if not (isinstance(data, dict) and callable(enc_k) and callable(enc_v)):
+        return
+
+    _raw_env_obj = env
+    _raw_env_data = data
+    _rk_no_color = enc_k("NO_COLOR")
+    _rk_force_color = enc_k("FORCE_COLOR")
+    _rk_clicolor = enc_k("CLICOLOR")
+    _rk_clicolor_force = enc_k("CLICOLOR_FORCE")
+    _rk_term = enc_k("TERM")
+    _rk_colorterm = enc_k("COLORTERM")
+    _rk_wt_session = enc_k("WT_SESSION")
+    _rk_ansicon = enc_k("ANSICON")
+    _rk_conemu = enc_k("ConEmuANSI")
+    _rv_empty = enc_v("")
+    _rv_zero = enc_v("0")
+    _rv_force_true = tuple(enc_v(v) for v in ("1", "2", "3", "true", "TRUE"))
+    _rv_clicolor_true = tuple(enc_v(v) for v in ("1", "true", "TRUE"))
+    _rv_dumb = enc_v("dumb")
+    _rv_truecolor = (enc_v("truecolor"), enc_v("24bit"))
+
+
+def _env_snapshot() -> tuple[object, ...]:
+    """Return a hashable snapshot of color-detection environment variables."""
+    if not _raw_env_initialized:
+        _init_raw_env()
+    env = os.environ
+    data = _raw_env_data
+    if env is _raw_env_obj and data is not None:
+        g = data.get
+        return (
+            g(_rk_no_color),
+            g(_rk_force_color),
+            g(_rk_clicolor),
+            g(_rk_clicolor_force),
+            g(_rk_term),
+            g(_rk_colorterm),
+            g(_rk_wt_session),
+            g(_rk_ansicon),
+            g(_rk_conemu),
+        )
     return tuple(env.get(k) for k in _ENV_KEYS)
 
 
@@ -107,19 +177,71 @@ def _detect_color_support(stream: object) -> bool:
     Returns:
         bool: True if terminal supports color output, False otherwise.
     """
+    if not _raw_env_initialized:
+        _init_raw_env()
+    env = os.environ
+    data = _raw_env_data
+    if env is _raw_env_obj and data is not None:
+        g = data.get
+        # 1. Respect NO_COLOR standard (https://no-color.org)
+        if g(_rk_no_color, _rv_empty) != _rv_empty:
+            return False
+
+        # 2. Check explicit force / disable environment flags
+        force_val = g(_rk_force_color)
+        if force_val == _rv_zero:
+            return False
+        if force_val in _rv_force_true:
+            return True
+        if g(_rk_clicolor_force) in _rv_clicolor_true:
+            return True
+        if g(_rk_clicolor) == _rv_zero:
+            return False
+
+        # 3. Check stream TTY capability
+        try:
+            isatty = getattr(stream, "isatty", None)
+            if not callable(isatty) or not isatty():
+                return False
+        except Exception:
+            return False
+
+        # 4. Check TERM environment variable
+        term_raw = g(_rk_term, _rv_empty)
+        if isinstance(term_raw, (str, bytes)) and term_raw.lower() == _rv_dumb:
+            return False
+
+        # 5. Windows specific console checks
+        if sys.platform == "win32":
+            if (
+                _rk_wt_session in data
+                or _rk_ansicon in data
+                or _rk_conemu in data
+            ):
+                return True
+            ct_raw = g(_rk_colorterm, _rv_empty)
+            if (
+                isinstance(ct_raw, (str, bytes))
+                and ct_raw.lower() in _rv_truecolor
+            ):
+                return True
+            return enable_vt_mode()
+
+        return True
+
     # 1. Respect NO_COLOR standard (https://no-color.org)
-    if os.environ.get("NO_COLOR", "") != "":
+    if env.get("NO_COLOR", "") != "":
         return False
 
     # 2. Check explicit force / disable environment flags
-    force_color = os.environ.get("FORCE_COLOR")
+    force_color = env.get("FORCE_COLOR")
     if force_color == "0":
         return False
     if force_color in ("1", "2", "3", "true", "TRUE"):
         return True
-    if os.environ.get("CLICOLOR_FORCE") in ("1", "true", "TRUE"):
+    if env.get("CLICOLOR_FORCE") in ("1", "true", "TRUE"):
         return True
-    if os.environ.get("CLICOLOR") == "0":
+    if env.get("CLICOLOR") == "0":
         return False
 
     # 3. Check stream TTY capability
@@ -131,15 +253,15 @@ def _detect_color_support(stream: object) -> bool:
         return False
 
     # 4. Check TERM environment variable
-    term = os.environ.get("TERM", "").lower()
+    term = env.get("TERM", "").lower()
     if term == "dumb":
         return False
 
     # 5. Windows specific console checks
     if sys.platform == "win32":
-        if any(env in os.environ for env in ("WT_SESSION", "ANSICON", "ConEmuANSI")):
+        if any(name in env for name in ("WT_SESSION", "ANSICON", "ConEmuANSI")):
             return True
-        colorterm = os.environ.get("COLORTERM", "").lower()
+        colorterm = env.get("COLORTERM", "").lower()
         if colorterm in ("truecolor", "24bit"):
             return True
         return enable_vt_mode()

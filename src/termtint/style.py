@@ -2,8 +2,9 @@
 
 import sys
 
-from termtint._detect import supports_256color, supports_truecolor
+from termtint._detect import should_color, supports_256color, supports_truecolor
 from termtint.core import (
+    RESET_CODE,
     _normalize_styles,
     _parse_hex_color,
     _render_ansi,
@@ -30,6 +31,7 @@ class Style:
         "_styles",
         "_theme",
         "_fallback",
+        "_prefix",
     )
 
     def __init__(
@@ -169,6 +171,37 @@ class Style:
             )
         else:
             self._styles = ()
+
+        self._prefix: str | None = None
+        if self._theme is None and not self._fallback:
+            cc, bc = _resolve_color_and_bg(
+                color=self._color,
+                rgb=self._rgb,
+                color256=self._color256,
+                bg=self._bg,
+                bg_rgb=self._bg_rgb,
+                bg_color256=self._bg_color256,
+                fallback=False,
+                stream=None,
+                truecolor_check=supports_truecolor,
+                color256_check=supports_256color,
+            )
+            sc = _normalize_styles(self._styles) if self._styles else []
+            if cc and not bc and (not sc or (len(sc) == 1 and sc[0] == "0")):
+                self._prefix = f"\033[{cc}m"
+            else:
+                active = [c for c in sc if c != "0"] if (cc or bc) else sc
+                if not cc and not active and not bc:
+                    self._prefix = ""
+                else:
+                    codes: list[str] = []
+                    if active:
+                        codes.extend(active)
+                    if cc:
+                        codes.append(cc)
+                    if bc:
+                        codes.append(bc)
+                    self._prefix = f"\033[{';'.join(codes)}m"
 
     @property
     def color(self) -> str | None:
@@ -391,6 +424,13 @@ class Style:
         Returns:
             str: Styled ANSI string if color is enabled, plain text otherwise.
         """
+        prefix = self._prefix
+        if prefix is not None:
+            text_str = text if type(text) is str else str(text)
+            if not prefix or not should_color(stream=stream):
+                return text_str
+            return f"{prefix}{text_str}{RESET_CODE}"
+
         if self._theme is not None:
             from termtint.theme import get_theme
 
