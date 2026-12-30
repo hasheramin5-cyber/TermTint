@@ -7,6 +7,7 @@ on:
     branches: [ main ]
   schedule:
     - cron: '23 5 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,7 +60,7 @@ jobs:
 
   test-macos:
     name: Test & Lint (macos-latest, Python ${{ matrix.python-version }})
-    if: github.event_name == 'pull_request' || github.event_name == 'schedule'
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     strategy:
