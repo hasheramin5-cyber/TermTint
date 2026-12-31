@@ -273,7 +273,9 @@
           await navigator.clipboard.writeText(textarea.value);
         } else {
           textarea.select();
-          document.execCommand("copy");
+          if (!document.execCommand("copy")) {
+            throw new Error("execCommand copy returned false");
+          }
         }
         const prev = status.textContent;
         setStatus("Copied code to clipboard.");
@@ -302,7 +304,11 @@
         const val = textarea.value;
         textarea.value = val.slice(0, start) + "    " + val.slice(end);
         textarea.selectionStart = textarea.selectionEnd = start + 4;
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      } else if (
+        event.key === "Enter" &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.isComposing
+      ) {
         event.preventDefault();
         runCode();
       }
