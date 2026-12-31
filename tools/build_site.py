@@ -1,9 +1,14 @@
-"""Build the static black-and-white TermTint docs site into ``site/``."""
+"""Build the black-and-white TermTint docs site and live playground into ``site/``."""
 
+import contextlib
 import html
+import io
 import json
+import os
+import shutil
 import sys
 import tomllib
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,6 +20,7 @@ from termtint import (  # noqa: E402
     colored,
     enable_color,
     reset_color_state,
+    reset_theme,
     styled,
 )
 from termtint.ansi import ansi_to_html  # noqa: E402
@@ -25,14 +31,151 @@ REPO_URL = "https://github.com/hasheramin5-cyber/TermTint"
 PYPI_URL = "https://pypi.org/project/termtint/"
 RELEASES_URL = f"{REPO_URL}/releases"
 LICENSE_URL = f"{REPO_URL}/blob/main/LICENSE"
+PYODIDE_VERSION = "314.0.8"
+
+ASSETS_SRC = ROOT / "tools" / "assets"
+DIST_DIR = ROOT / "dist"
 
 NAV = (
     ("index.html", "Home"),
+    ("try.html", "Playground"),
     ("colors.html", "Colors"),
     ("api.html", "API"),
     ("changelog.html", "Changelog"),
     ("migration.html", "Migration"),
     ("security.html", "Security"),
+)
+
+PLAYGROUND_EXAMPLES: tuple[tuple[str, str, str], ...] = (
+    (
+        "colors",
+        "Colors & styles",
+        """\
+from termtint import colored, styled
+
+print(colored("Standard: green", "green"))
+print(colored("Bright:   bright_cyan", "bright_cyan", style="bold"))
+print(styled("Hex:      #ff5555", color="#ff5555", style=["bold", "underline"]))
+print(styled("RGB:      (80, 200, 255)", rgb=(80, 200, 255), style="italic"))
+print(styled("Badge", color="black", bg="bright_yellow", style="bold"))
+""",
+    ),
+    (
+        "style-theme",
+        "Style & Theme",
+        """\
+from termtint import DEFAULT_THEME, Style, Theme, styled
+
+alert = Style(color="white", bg="red").bold().underline()
+print(alert("ALERT: disk almost full"))
+
+for role in ("success", "error", "warning", "info", "muted"):
+    print(styled(f"{role:<8} role sample", theme=role))
+
+custom = Theme({"accent": Style(color="#66aaff", style="bold")})
+print(custom.styled("Custom theme accent role", "accent"))
+""",
+    ),
+    (
+        "fallback",
+        "Fallback",
+        """\
+import os
+from termtint import styled
+
+saved_ct = os.environ.get("COLORTERM")
+saved_term = os.environ.get("TERM")
+try:
+    os.environ["COLORTERM"] = "truecolor"
+    tc = styled("Truecolor", color="#ff5555", fallback=True)
+    print("24-bit :", tc, repr(tc))
+
+    os.environ.pop("COLORTERM", None)
+    os.environ["TERM"] = "xterm-256color"
+    c256 = styled("256-color", color="#ff5555", fallback=True)
+    print("256    :", c256, repr(c256))
+
+    os.environ["TERM"] = "xterm"
+    c16 = styled("16-color ", color="#ff5555", fallback=True)
+    print("16     :", c16, repr(c16))
+finally:
+    if saved_ct is None:
+        os.environ.pop("COLORTERM", None)
+    else:
+        os.environ["COLORTERM"] = saved_ct
+    if saved_term is None:
+        os.environ.pop("TERM", None)
+    else:
+        os.environ["TERM"] = saved_term
+""",
+    ),
+    (
+        "ansi-utils",
+        "strip_ansi & visible_len",
+        """\
+from termtint import colored, strip_ansi, styled, visible_len
+
+rows = [
+    (styled("OK", color="bright_green", style="bold"), "all checks green"),
+    (colored("WARN", "bright_yellow"), "cache bypassed"),
+    (styled("日本語", color="cyan"), "wide CJK characters"),
+]
+for badge, note in rows:
+    pad = " " * (8 - visible_len(badge))
+    print(f"{badge}{pad} | {note} (plain={strip_ansi(badge)!r})")
+""",
+    ),
+    (
+        "themegen",
+        "themegen",
+        """\
+from termtint.themegen import contrast_ratio, generate_theme
+
+theme = generate_theme("#3366cc", background="dark", min_ratio=4.5)
+bg = (18, 18, 18)
+for role in ("brand", "success", "error", "warning", "info", "muted"):
+    rgb = theme.get_role(role)["rgb"]
+    ratio = contrast_ratio(rgb, bg)
+    print(theme.styled(f"{role:<8} rgb={rgb}  contrast={ratio:.2f}:1", role))
+""",
+    ),
+    (
+        "logging",
+        "Logging",
+        """\
+import io
+import logging
+from termtint.logging import ColorFormatter
+
+stream = io.StringIO()
+logger = logging.getLogger("termtint.demo")
+logger.setLevel(logging.DEBUG)
+logger.handlers.clear()
+logger.propagate = False
+
+handler = logging.StreamHandler(stream)
+handler.setFormatter(
+    ColorFormatter(
+        "%(levelname)-8s %(name)s: %(message)s",
+        stream=stream,
+        color_logger=True,
+        fields=True,
+    )
+)
+logger.addHandler(handler)
+logger.info("server started", extra={"port": 8080})
+logger.warning("slow query", extra={"ms": 420})
+logger.error("connection failed", extra={"retries": 3})
+
+json_handler = logging.StreamHandler(stream)
+json_handler.setFormatter(ColorFormatter(stream=stream, json_mode=True))
+logger.removeHandler(handler)
+logger.addHandler(json_handler)
+logger.info("health check", extra={"ok": True})
+
+print(stream.getvalue(), end="")
+""",
+    ),
 )
 
 STYLE_CSS = """\
@@ -77,9 +220,41 @@ th, td { border: 1px solid #000; padding: 5px 8px; text-align: left; }
 th { font-weight: bold; }
 td.swatch { background: #000; color: #fff; white-space: nowrap; }
 a { color: #000; }
+.pg-examples, .pg-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.pg-btn {
+  background: #fff; color: #000; border: 1px solid #000;
+  font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer;
+}
+.pg-btn:hover:not(:disabled), .pg-tab[aria-pressed="true"] {
+  background: #000; color: #fff;
+}
+.pg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.pg-btn:focus-visible, .pg-editor:focus-visible {
+  outline: 2px solid #000; outline-offset: 2px;
+}
+.pg-label { display: block; font-size: 12px; margin: 8px 0 4px 0; }
+.pg-editor {
+  display: block; width: 100%; max-width: 100%;
+  background: #fff; color: #000; border: 1px solid #000;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 10px 12px; resize: vertical; tab-size: 4;
+}
+.pg-status { font-size: 12px; min-height: 1.4em; margin: 4px 0 6px 0; }
+.pg-terminal { min-height: 4.5em; }
+.pg-prompt { color: #999; }
+.pg-err { color: #ff6666; }
 footer {
   border-top: 1px solid #000; margin-top: 32px;
   padding-top: 10px; font-size: 12px;
+}
+@media (max-width: 640px) {
+  body { padding: 16px 12px; }
+  .pg-examples, .pg-controls { flex-direction: column; }
+  .pg-btn { width: 100%; text-align: center; }
+  table { display: block; overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
 """
 
@@ -89,6 +264,77 @@ def _load_meta() -> tuple[dict[str, object], dict[str, object]]:
         pyproject = tomllib.load(fh)
     metrics = json.loads((ROOT / "docs" / "metrics.json").read_text(encoding="utf-8"))
     return pyproject, metrics
+
+
+def _wheel_filename() -> str:
+    return f"termtint-{termtint.__version__}-py3-none-any.whl"
+
+
+def render_example_html(code: str) -> str:
+    """Execute a playground example with real termtint and return escaped HTML."""
+    env_keys = (
+        "FORCE_COLOR",
+        "COLORTERM",
+        "NO_COLOR",
+        "CLICOLOR",
+        "CLICOLOR_FORCE",
+        "TERM",
+    )
+    saved = {k: os.environ.get(k) for k in env_keys}
+    os.environ["FORCE_COLOR"] = "1"
+    os.environ["COLORTERM"] = "truecolor"
+    for key in ("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "TERM"):
+        os.environ.pop(key, None)
+    reset_color_state()
+    reset_theme()
+
+    out_buf = io.StringIO()
+    err_buf = io.StringIO()
+    try:
+        code_obj = compile(code, "demo.py", "exec")
+        ns: dict[str, object] = {"__name__": "__main__"}
+        with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+            exec(code_obj, ns)
+    except BaseException:
+        err_buf.write(traceback.format_exc())
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        reset_color_state()
+        reset_theme()
+
+    err = err_buf.getvalue()
+    if err:
+        return ansi_to_html(out_buf.getvalue()) + ansi_to_html(err)
+    return ansi_to_html(out_buf.getvalue())
+
+
+def _playground_widget_html(
+    examples: tuple[tuple[str, str, str], ...],
+    wheel_rel: str,
+) -> str:
+    static_blocks = []
+    for ex_id, label, code in examples:
+        rendered = render_example_html(code)
+        static_blocks.append(
+            f'<article class="pg-static-example" '
+            f'data-id="{html.escape(ex_id)}" data-label="{html.escape(label)}">\n'
+            f"<h3>{html.escape(label)}</h3>\n"
+            f'<pre class="pg-code">{html.escape(code.rstrip())}</pre>\n'
+            f'<pre class="terminal pg-output">{rendered}</pre>\n'
+            "</article>"
+        )
+    joined = "\n".join(static_blocks)
+    return (
+        f'<section class="pg-root" data-playground '
+        f'data-version="{html.escape(termtint.__version__)}" '
+        f'data-wheel="{html.escape(wheel_rel)}">\n'
+        f'<div class="pg-static-list">\n{joined}\n</div>\n'
+        "</section>"
+    )
 
 
 def _chips_html(pyproject: dict[str, object], metrics: dict[str, object]) -> str:
@@ -109,12 +355,23 @@ def _chips_html(pyproject: dict[str, object], metrics: dict[str, object]) -> str
     return f'<div class="chips">{spans}</div>'
 
 
-def _page(title: str, active: str, body: str) -> str:
+def _page(
+    title: str,
+    active: str,
+    body: str,
+    *,
+    include_playground_js: bool = False,
+) -> str:
     parts = []
     for href, label in NAV:
         cls = ' class="active"' if href == active else ""
         parts.append(f'<a href="{href}"{cls}>{label}</a>')
     nav_html = " ".join(parts)
+    script_tag = (
+        '\n<script src="assets/playground.js" defer></script>'
+        if include_playground_js
+        else ""
+    )
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n<head>\n'
@@ -126,9 +383,10 @@ def _page(title: str, active: str, body: str) -> str:
         f'<header><nav class="links">{nav_html}</nav></header>\n'
         f"<main>\n{body}\n</main>\n"
         f"<footer>TermTint {html.escape(termtint.__version__)} — "
-        'zero runtime dependencies, MIT license. '
+        "zero runtime dependencies, MIT license. "
         f'<a href="{REPO_URL}">GitHub</a> · '
-        f'<a href="{PYPI_URL}">PyPI</a>.</footer>\n'
+        f'<a href="{PYPI_URL}">PyPI</a>.</footer>'
+        f"{script_tag}\n"
         "</body>\n</html>\n"
     )
 
@@ -282,9 +540,12 @@ def _colors_html() -> str:
         for i in range(0, 256, 16):
             cells = []
             for code in range(i, i + 16):
-                dark_bg = code < 7 or code == 8 or (
-                    16 <= code < 232 and ((code - 16) // 6) % 6 < 3
-                ) or (code >= 232 and code < 244)
+                dark_bg = (
+                    code < 7
+                    or code == 8
+                    or (16 <= code < 232 and ((code - 16) // 6) % 6 < 3)
+                    or (code >= 232 and code < 244)
+                )
                 fg = "white" if dark_bg else "black"
                 cells.append(
                     ansi_to_html(styled(f"{code:3d}", color=fg, bg_color256=code))
@@ -325,11 +586,26 @@ def _colors_html() -> str:
     )
 
 
+def _try_html(wheel_rel: str) -> str:
+    widget = _playground_widget_html(PLAYGROUND_EXAMPLES, wheel_rel)
+    return (
+        "<h1>Playground</h1>\n"
+        "<p>Runs entirely in your browser. Your code is not sent anywhere. "
+        f"The Python runtime (Pyodide {PYODIDE_VERSION}) is downloaded from "
+        "cdn.jsdelivr.net the first time you press Run.</p>\n"
+        "<p>Cursor control, progress bars, and spinners "
+        "(<code>termtint.cursor</code>, <code>termtint.progress</code>) are omitted "
+        "here because they require an interactive TTY and OS threads.</p>\n"
+        f"{widget}"
+    )
+
+
 def _index_html(
     pyproject: dict[str, object],
     metrics: dict[str, object],
     chips: str,
     demo_html: str,
+    wheel_rel: str,
 ) -> str:
     project = pyproject["project"]
     assert isinstance(project, dict)
@@ -339,6 +615,7 @@ def _index_html(
             f'<a href="{REPO_URL}">GitHub</a>',
             f'<a href="{PYPI_URL}">PyPI</a>',
             f'<a href="{RELEASES_URL}">Releases</a>',
+            '<a href="try.html">Playground</a>',
             '<a href="colors.html">Colors</a>',
             '<a href="api.html">API</a>',
             '<a href="changelog.html">Changelog</a>',
@@ -347,14 +624,17 @@ def _index_html(
             f'<a href="{LICENSE_URL}">License</a>',
         ]
     )
+    mini_widget = _playground_widget_html(PLAYGROUND_EXAMPLES[:1], wheel_rel)
     return (
         f"<h1>TermTint</h1>\n"
         f'<p class="subtitle">{desc}</p>\n'
         f'<p>{link_bar}</p>\n'
         f"{chips}\n"
-        '<div class="notice">Static HTML page — black-and-white chrome, '
-        "no JavaScript, no images, no external requests. Only terminal demo blocks "
-        "contain colors, generated from TermTint's real ANSI output.</div>\n"
+        '<div class="notice">Black-and-white static HTML site — no images and zero '
+        "external requests on page load. Optional vanilla JavaScript powers the "
+        "Playground; it downloads Pyodide "
+        f"{PYODIDE_VERSION} from cdn.jsdelivr.net only when you press Run. "
+        "Terminal demo blocks contain TermTint's real ANSI colors.</div>\n"
         "<h2>What TermTint Is</h2>\n"
         "<p>TermTint provides simple functions, an immutable <code>Style</code> class, "
         "and semantic <code>Theme</code> roles for ANSI-colored terminal output using "
@@ -365,6 +645,10 @@ def _index_html(
         "<h2>Install</h2>\n"
         "<pre>pip install termtint</pre>\n"
         "<p>Requires Python <code>&gt;=3.11</code>. Zero runtime dependencies.</p>\n"
+        "<h2>Try it</h2>\n"
+        "<p>Pre-rendered with the real library. Press Run to execute in your browser "
+        '(or open the <a href="try.html">full Playground</a> for 6 examples).</p>\n'
+        f"{mini_widget}\n"
         "<h2>Examples</h2>\n"
         "<pre>from termtint import Style, colored, styled\n\n"
         'print(colored("Success!", "bright_green"))\n'
@@ -381,10 +665,11 @@ def _index_html(
         "<ul>"
         f'<li><a href="{REPO_URL}">Source repository on GitHub</a></li>'
         f'<li><a href="{PYPI_URL}">Package page on PyPI</a></li>'
-        f'<li><a href="colors.html">Complete color &amp; style reference</a></li>'
-        f'<li><a href="api.html">API reference</a></li>'
-        f'<li><a href="migration.html">Migrating from v1.x to v2.0.0</a></li>'
-        f'<li><a href="security.html">Security policy</a></li>'
+        '<li><a href="try.html">Interactive browser playground</a></li>'
+        '<li><a href="colors.html">Complete color &amp; style reference</a></li>'
+        '<li><a href="api.html">API reference</a></li>'
+        '<li><a href="migration.html">Migrating from v1.x to v2.0.0</a></li>'
+        '<li><a href="security.html">Security policy</a></li>'
         "</ul>"
     )
 
@@ -421,7 +706,31 @@ def _api_html() -> str:
     )
 
 
-def build_site(out_dir: Path | None = None) -> Path:
+def _copy_assets(dest: Path, *, require_wheel: bool = False) -> str:
+    assets_dest = dest / "assets"
+    if assets_dest.exists():
+        shutil.rmtree(assets_dest)
+    assets_dest.mkdir(parents=True, exist_ok=True)
+    for name in ("playground.js", "playground-worker.js"):
+        shutil.copy2(ASSETS_SRC / name, assets_dest / name)
+
+    whl_name = _wheel_filename()
+    whl_src = DIST_DIR / whl_name
+    if whl_src.exists():
+        shutil.copy2(whl_src, assets_dest / whl_name)
+        return f"assets/{whl_name}"
+    if require_wheel:
+        raise FileNotFoundError(
+            f"Required wheel missing: {whl_src}. Run `python -m build --wheel` first."
+        )
+    return ""
+
+
+def build_site(
+    out_dir: Path | None = None,
+    *,
+    require_wheel: bool = False,
+) -> Path:
     """Generate the complete static site into ``out_dir`` (default: ``site/``)."""
     dest = out_dir if out_dir is not None else ROOT / "site"
     dest.mkdir(parents=True, exist_ok=True)
@@ -429,39 +738,52 @@ def build_site(out_dir: Path | None = None) -> Path:
         stale.unlink()
     (dest / "style.css").write_text(STYLE_CSS, encoding="utf-8")
 
+    wheel_rel = _copy_assets(dest, require_wheel=require_wheel)
     pyproject, metrics = _load_meta()
     chips = _chips_html(pyproject, metrics)
     demo_html = _terminal_demo()
     _ = Style  # exported check
 
-    pages: dict[str, tuple[str, str]] = {
-        "index.html": ("Home", _index_html(pyproject, metrics, chips, demo_html)),
-        "colors.html": ("Colors", _colors_html()),
-        "api.html": ("API", _api_html()),
+    pages: dict[str, tuple[str, str, bool]] = {
+        "index.html": (
+            "Home",
+            _index_html(pyproject, metrics, chips, demo_html, wheel_rel),
+            True,
+        ),
+        "try.html": ("Playground", _try_html(wheel_rel), True),
+        "colors.html": ("Colors", _colors_html(), False),
+        "api.html": ("API", _api_html(), False),
         "changelog.html": (
             "Changelog",
             "<h1>Changelog</h1>\n" + _md_pre(ROOT / "CHANGELOG.md"),
+            False,
         ),
         "migration.html": (
             "Migration",
             "<h1>Migrating to v2.0.0</h1>\n"
             + _md_pre(ROOT / "docs" / "migrating_to_v2.md"),
+            False,
         ),
         "security.html": (
             "Security",
             "<h1>Security</h1>\n" + _md_pre(ROOT / "SECURITY.md"),
+            False,
         ),
     }
 
-    for filename, (title, body) in pages.items():
-        (dest / filename).write_text(_page(title, filename, body), encoding="utf-8")
+    for filename, (title, body, include_js) in pages.items():
+        (dest / filename).write_text(
+            _page(title, filename, body, include_playground_js=include_js),
+            encoding="utf-8",
+        )
 
     return dest
 
 
 def main() -> int:
-    dest = build_site()
-    total = sum(p.stat().st_size for p in dest.glob("*"))
+    require_wheel = "--require-wheel" in sys.argv[1:]
+    dest = build_site(require_wheel=require_wheel)
+    total = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file())
     print(f"Built static site in {dest} ({total} bytes)")
     return 0
 
