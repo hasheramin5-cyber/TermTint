@@ -95,3 +95,7 @@ handler.setFormatter(ColorFormatter("%(levelname)s: %(message)s", stream=handler
 - Use `fallback=True` with `rgb=` or hex colors if output may run on 16/256-color terminals.
 - Do not wrap output in `strip_ansi()` manually; TermTint already avoids ANSI codes when redirected or non-TTY.
 - `DEFAULT_THEME` only contains `success`, `error`, `warning`, `info`, `muted` (no `brand` role).
+
+## Docs & Browser Playground
+- Static docs site: `https://hasheramin5-cyber.github.io/TermTint/` (zero external requests on load).
+- Browser playground (`try.html`): progressive-enhancement vanilla JS; pressing Run loads Pyodide `314.0.8` from `cdn.jsdelivr.net` inside a Web Worker and installs the same-origin `termtint` wheel.
