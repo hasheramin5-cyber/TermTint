@@ -24,7 +24,8 @@
 - Task 2 (`codeql.yml` SHA check, verified): `github/codeql-action` tag `v4.39.7` (`faf3e3d...`) dereferences to `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`, matching both `init` and `analyze`.
 - Task 3 (macOS on `main`): PR [#29](https://github.com/hasheramin5-cyber/TermTint/pull/29) added `workflow_dispatch` (14/14 green). Dispatched `ci.yml` on `main` (`52680326430`): **12/12 green**, including `macos-latest, Python 3.11` (36s) and `3.14` (39s).
 - Task 4 (Hot-path perf PR [#30](https://github.com/hasheramin5-cyber/TermTint/pull/30), merged): restored hot-path speed (`colored` `10.433` → `0.900 µs`, `styled` `11.139` → `0.873 µs`, `Style.apply` `11.935` → `0.749 µs`, `should_color` `8.746` → `0.568 µs`, import median `9.39 ms`, `0` added stdlib) — see `D-010`. 14/14 checks green.
-- Task 5 (`v2.0.1` release): in progress.
+- Task 5 (`v2.0.1` release): done — [#31](https://github.com/hasheramin5-cyber/TermTint/pull/31) / [v2.0.1](https://github.com/hasheramin5-cyber/TermTint/releases/tag/v2.0.1).
+- Live browser playground PR (`site/live-playground`, in progress): progressive-enhancement `try.html` + `index.html` "Try it" widget using Pyodide `314.0.8` in a Web Worker on Run only, same-origin wheel (`D-011`, `D-012`).
 
 ## Budget Snapshot
 

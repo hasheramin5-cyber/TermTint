@@ -12,6 +12,7 @@ import os
 import statistics
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +50,8 @@ OPTIONAL_MODULES = (
 
 WHEEL_BUDGET_BYTES = 42_485  # measured 35,404 B + 20%
 SDIST_BUDGET_BYTES = 68_454  # measured 57,045 B + 20%
+SITE_TOTAL_BUDGET_BYTES = 145_000  # measured 120,139 B (incl. wheel) + ~20%
+SITE_JS_BUDGET_BYTES = 14_500  # measured 12,054 B + ~20%
 OPTIONAL_LINE_CAP = 200
 
 
@@ -125,6 +128,33 @@ def check_dist_sizes() -> list[str]:
     return errors
 
 
+def check_site_budgets() -> list[str]:
+    """Verify generated site (with wheel) and JS assets stay within budgets."""
+    errors: list[str] = []
+    if not DIST_DIR.exists() or not list(DIST_DIR.glob("*.whl")):
+        print("dist wheel missing; skipping site budget check.")
+        return errors
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from build_site import build_site
+
+    with tempfile.TemporaryDirectory(prefix="tt_site_budget_") as tmp:
+        dest = build_site(Path(tmp), require_wheel=True)
+        total = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file())
+        js_total = sum(p.stat().st_size for p in (dest / "assets").glob("*.js"))
+        print(f"Site total (with wheel): {total}/{SITE_TOTAL_BUDGET_BYTES} bytes")
+        print(f"Site JS assets: {js_total}/{SITE_JS_BUDGET_BYTES} bytes")
+        if total > SITE_TOTAL_BUDGET_BYTES:
+            errors.append(
+                f"Site total is {total} bytes (budget {SITE_TOTAL_BUDGET_BYTES})."
+            )
+        if js_total > SITE_JS_BUDGET_BYTES:
+            errors.append(
+                f"Site JS is {js_total} bytes (budget {SITE_JS_BUDGET_BYTES})."
+            )
+    return errors
+
+
 def report_import_time() -> None:
     """Print informational import-time median (10 runs) vs v1.1.0 baseline."""
     env = os.environ.copy()
@@ -159,6 +189,7 @@ def main() -> int:
     errors.extend(check_import_allowlist())
     errors.extend(check_optional_line_caps())
     errors.extend(check_dist_sizes())
+    errors.extend(check_site_budgets())
     report_import_time()
     if errors:
         for err in errors:

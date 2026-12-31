@@ -103,13 +103,13 @@ Numbers below are generated from [`docs/metrics.json`](docs/metrics.json) via `t
 | Optional module line cap | — | <= 200 lines each |
 <!-- END:METRICS -->
 
-**CI coverage.** Linux (`ubuntu-latest`) and Windows (`windows-latest`) run Python `3.11`–`3.14`; macOS (`macos-latest`) runs Python `3.11` and `3.14` on pull requests and weekly schedule. Every run executes `ruff`, `mypy --strict`, `pytest --cov` (`>= 95%`), and `python -m build`. CodeQL (`v4.39.7`) runs on push and pull requests.
+**CI coverage.** Linux (`ubuntu-latest`) and Windows (`windows-latest`) run Python `3.11`–`3.14`; macOS (`macos-latest`) runs Python `3.11` and `3.14` on pull requests and weekly schedule. Every run executes `ruff`, `mypy --strict`, `pytest --cov` (`>= 95%`), and `python -m build`. CodeQL (`v4.39.7`) runs on push and pull requests. The docs site makes zero external requests on load; pressing Run in the optional vanilla-JS [Playground](https://hasheramin5-cyber.github.io/TermTint/try.html) downloads Pyodide `314.0.8` from `cdn.jsdelivr.net` inside a Web Worker and installs the same-origin `termtint` wheel.
 
 **Still unverified.** Rendering quirks in specific terminal emulators (Terminal.app, iTerm2, GNOME Terminal, Windows Terminal, ConEmu, tmux, screen), macOS Python `3.12` and `3.13` (excluded from the macOS matrix to avoid runner queueing), Linux ARM architectures, and terminal-specific ZWJ emoji / grapheme cluster display widths.
 
 ## Documentation
 
-- **Site:** [hasheramin5-cyber.github.io/TermTint](https://hasheramin5-cyber.github.io/TermTint/) ([Colour reference](https://hasheramin5-cyber.github.io/TermTint/colors.html))
+- **Site:** [hasheramin5-cyber.github.io/TermTint](https://hasheramin5-cyber.github.io/TermTint/) ([Playground](https://hasheramin5-cyber.github.io/TermTint/try.html) · [Colour reference](https://hasheramin5-cyber.github.io/TermTint/colors.html))
 - **Reference:** [API](docs/api.md) · [Generated API](docs/api_generated.md) · [Usage & Recipes](docs/usage.md) · [Architecture](docs/architecture.md)
 - **Upgrade:** [Migrating to v2.0.0](docs/migrating_to_v2.md) · [Migrating from Colorama](docs/colorama_migration.md)
 - **Assurance:** [Performance & Budgets](docs/performance.md) · [Security](docs/security.md) · [SECURITY.md](SECURITY.md)

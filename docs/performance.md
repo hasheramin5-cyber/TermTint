@@ -27,7 +27,8 @@ Single source of truth: [`docs/metrics.json`](metrics.json) (synced automaticall
 | Stdlib modules added over `python -c pass` | `0` (strict allow-list) |
 | Wheel size (`dist/termtint-*.whl`) | 42,485 bytes (measured 35,404 B + 20%) |
 | Sdist size (`dist/termtint-*.tar.gz`) | 68,454 bytes (measured 57,045 B + 20%) |
-| Static docs site (`site/`) | 64,000 bytes (measured 53,242 B + ~20%) |
+| Static docs site + wheel (`site/`) | 145,000 bytes (measured 120,139 B + ~20%) |
+| Site JavaScript (`site/assets/*.js`) | 14,500 bytes (measured 12,054 B + ~20%) |
 | Optional module line cap | <= 200 lines each |
 | Import time | informational (10x median vs `v1.1.0` baseline) |
 

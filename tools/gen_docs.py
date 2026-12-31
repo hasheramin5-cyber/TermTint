@@ -175,6 +175,14 @@ def generate_llms_full_txt() -> str:
         "- `termtint.agent`: `is_ci_or_agent()`, `configure_for_agent()`",
         "- `python -m termtint`: `--demo`, `--list-json`, `--schema`, `--version`",
         "",
+        "## Docs & Browser Playground",
+        "",
+        "- Static docs site: `https://hasheramin5-cyber.github.io/TermTint/` "
+        "(zero external requests on load).",
+        "- Browser playground (`try.html`): progressive-enhancement vanilla JS; "
+        "pressing Run downloads Pyodide `314.0.8` from `cdn.jsdelivr.net` in a "
+        "Web Worker and installs the same-origin `termtint` wheel.",
+        "",
     ]
     return api_md + "\n".join(optional)
 
