@@ -63,7 +63,8 @@
     const label = document.createElement("label");
     label.htmlFor = editorId;
     label.className = "pg-label";
-    label.textContent = "Python code (Tab inserts 4 spaces, Ctrl/Cmd+Enter runs)";
+    label.textContent =
+      "Python code (Tab inserts 4 spaces, Shift+Tab or Esc leaves, Ctrl/Cmd+Enter runs)";
     app.appendChild(label);
 
     const textarea = document.createElement("textarea");
@@ -113,6 +114,7 @@
     let running = false;
     let runId = 0;
     let liveUnavailable = false;
+    let tabInsertsSpaces = true;
 
     function setStatus(text) {
       status.textContent = text;
@@ -147,6 +149,11 @@
     }
 
     function selectExample(idx) {
+      if (running) {
+        runId += 1;
+        terminateWorker();
+        setRunning(false);
+      }
       activeIdx = idx;
       selectorButtons.forEach((btn, i) => {
         btn.setAttribute("aria-pressed", i === idx ? "true" : "false");
@@ -157,7 +164,7 @@
         Math.min(18, examples[idx].code.split("\n").length + 1)
       );
       showPreRendered(idx);
-      if (!running && !liveUnavailable) {
+      if (!liveUnavailable) {
         setStatus("Ready (showing pre-rendered output).");
       }
     }
@@ -166,7 +173,7 @@
       if (worker) {
         return worker;
       }
-      const w = new Worker(WORKER_PATH);
+      const w = new Worker(WORKER_PATH, { type: "module" });
       w.addEventListener("message", (event) => {
         const msg = event.data;
         if (!msg || msg.id !== runId) {
@@ -280,8 +287,15 @@
       }
     });
 
+    textarea.addEventListener("focus", () => {
+      tabInsertsSpaces = true;
+    });
+
     textarea.addEventListener("keydown", (event) => {
-      if (event.key === "Tab") {
+      if (event.key === "Escape") {
+        tabInsertsSpaces = false;
+        setStatus("Tab now moves focus (focus editor again to indent).");
+      } else if (event.key === "Tab" && !event.shiftKey && tabInsertsSpaces) {
         event.preventDefault();
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;

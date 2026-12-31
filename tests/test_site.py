@@ -144,12 +144,12 @@ def test_playground_static_fallbacks_match_library(tmp_path: Path) -> None:
         assert f'data-id="{ex_id}"' in try_html
         assert f'data-label="{html.escape(label)}"' in try_html
         assert html.escape(code.rstrip()) in try_html
-        expected_out = render_example_html(code)
+        expected_out = render_example_html(code, strict=True)
         assert f'<pre class="terminal pg-output">{expected_out}</pre>' in try_html
 
     first_id, _, first_code = PLAYGROUND_EXAMPLES[0]
     assert f'data-id="{first_id}"' in index_html
-    assert render_example_html(first_code) in index_html
+    assert render_example_html(first_code, strict=True) in index_html
 
 
 def test_colors_page_lists_all_colors_styles_and_roles(tmp_path: Path) -> None:

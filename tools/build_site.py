@@ -270,7 +270,7 @@ def _wheel_filename() -> str:
     return f"termtint-{termtint.__version__}-py3-none-any.whl"
 
 
-def render_example_html(code: str) -> str:
+def render_example_html(code: str, *, strict: bool = False) -> str:
     """Execute a playground example with real termtint and return escaped HTML."""
     env_keys = (
         "FORCE_COLOR",
@@ -296,6 +296,8 @@ def render_example_html(code: str) -> str:
         with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
             exec(code_obj, ns)
     except BaseException:
+        if strict:
+            raise
         err_buf.write(traceback.format_exc())
     finally:
         for key, value in saved.items():

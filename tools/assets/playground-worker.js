@@ -2,7 +2,7 @@
 
 const PYODIDE_VERSION = "314.0.8";
 const PYODIDE_INDEX = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
-const PYODIDE_URL = PYODIDE_INDEX + "pyodide.js";
+const PYODIDE_URL = PYODIDE_INDEX + "pyodide.mjs";
 
 const BOOTSTRAP_PY = `
 import contextlib
@@ -46,8 +46,8 @@ async function ensureReady(id, wheelUrl) {
     return;
   }
   self.postMessage({ type: "status", id, phase: "loading" });
-  importScripts(PYODIDE_URL);
-  pyodide = await self.loadPyodide({ indexURL: PYODIDE_INDEX });
+  const { loadPyodide } = await import(PYODIDE_URL);
+  pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX });
   await pyodide.loadPackage("micropip");
   pyodide.globals.set("_tt_wheel_url", wheelUrl);
   await pyodide.runPythonAsync(`
